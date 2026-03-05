@@ -63,4 +63,4 @@ let to_json (r : t) : Yojson.Basic.t =
       ]
 
 let to_string r =
-  Yojson.Basic.pretty_to_string (to_json r)
+  Yojson.Basic.to_string (to_json r)

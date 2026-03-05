@@ -17,7 +17,8 @@ let establish_server port =
   setsockopt sock SO_REUSEADDR true;
   bind sock sockaddr;
   listen sock 1;
-  if !Options.verbose then Printf.printf "rfsm server: listening on 127.0.0.1:%d\n%!" port;
+  Printf.printf "rfsm server: listening on 127.0.0.1:%d\n%!" port;
+    (* Always print this, even in non-verbose mode ! The client needs it. *)
   (* Accept ONE client only *)
   let (client_sock, _) = accept sock in
   if !Options.verbose then Printf.printf "rfsm server: client connected\n%!";

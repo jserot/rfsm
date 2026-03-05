@@ -195,7 +195,7 @@ struct
           let line = input_line ic in
           if !Options.verbose then (Printf.printf "rfsm server: got request: %s\n" line ; flush stdout);
           let request = Request.of_string line in
-          if !Options.verbose then (Format.printf "rfsm server: decoded request: %a\n" Request.pp request; flush stdout);
+          (* if !Options.verbose then (Format.printf "rfsm server: decoded request: %a\n" Request.pp request; flush stdout); *)
           begin match request with
             | Request.Close ->
                 raise EndOfService

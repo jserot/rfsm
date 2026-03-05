@@ -1,3 +1,7 @@
+# 2.3.1 (Mar 5, 2026)
+
+* Fixed the behavior of the `-verbose` option in server mode (to be used with `Grasp` application)
+
 # 2.3 (Dec 30, 2025)
 
 * Switched to TCP sockets in server mode

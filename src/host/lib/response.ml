@@ -19,9 +19,9 @@ type t =
   | None
   [@@deriving show]
 
-let string_of_json j = 
-  let no_nl c = if c = '\n' then ' ' else c in
-  j |> Yojson.Basic.pretty_to_string  |> String.map no_nl
+(* let string_of_json j = 
+ *   let no_nl c = if c = '\n' then ' ' else c in
+ *   j |> Yojson.Basic.pretty_to_string  |> String.map no_nl *)
 
 let to_json (r: t) : Yojson.Basic.t =
   match r with
@@ -58,7 +58,7 @@ let to_json (r: t) : Yojson.Basic.t =
       `Assoc [("kind", `String "none")]
 
 let to_string r =
-  Yojson.Basic.pretty_to_string (to_json r)
+  Yojson.Basic.to_string (to_json r)  (* Do _not_ insert "\n" in string. This could fool the client *)
 
 (* let to_string r = 
  *   let j = match r with
