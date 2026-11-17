@@ -1,5 +1,6 @@
 COMPILER
 
+- allow non-constant expressions in state valuations (ex: `states: S with o=var` where `var` is a local variable)
 - support for synchronous actions (allow `examples/full/single/pgcd:sim` for ex.)
 - allow shared signals with multiple writers in VHDL
 - allow arrays as parameters (ex: `fsm model fir <c: int array[3],...)`)
