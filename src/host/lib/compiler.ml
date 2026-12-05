@@ -178,6 +178,8 @@ struct
              Response.CheckingFailed (String.trim (snd (Error.message exn)))
        end 
 
+  let restore_settings = ref (fun () -> ()) (* Set when starting the server *)
+
   let handle_request req =
     match req with
     | Request.GetVersion -> Response.Version Version.version
@@ -185,6 +187,7 @@ struct
     | Request.ScanFragment pf -> check_fragment false pf
     | Request.Close -> Response.None (* Not used, since the server will close without sending a response in this case *)
     | Request.Compile args ->
+        !restore_settings (); (* The options given for the previous compilations must not apply to this one *)
         Arg.current := 0;
         source_files := [];
         generated_files := [];
@@ -245,8 +248,10 @@ struct
       Sys.catch_break true;
       Printexc.record_backtrace !Options.dump_backtrace;
       Arg.parse (Options.spec @ L.Guest.Options.specs) anonymous usage;
-      if !Options.server_mode then
+      if !Options.server_mode then begin
+        restore_settings := Options.save_settings (); (* The settings given by the command line of the server *)
         Server.start ~socket_port:!Options.socket_port ~service
+        end
       else
         begin
           print_banner ();

@@ -12,6 +12,9 @@
   reported with a readable message
 * Server mode : fixed a file descriptor leak (the source files of each compilation were left open, leading to a
   "Too many open files" error after a few hundred compilations)
+* Server mode : the options given for a compilation no longer remain set for the following ones (for ex., a
+  compilation without target could run the simulation requested by the previous one, and stop the server when the
+  model had no testbench)
 
 # 2.3.1 (Mar 5, 2026)
 
