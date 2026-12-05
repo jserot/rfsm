@@ -17,7 +17,7 @@ type cfg = {
   }
 
 let cfg = {
-    default_int_size = 8;
+    default_int_size = 32; (* Values of unsized ints are not bounded : 8 bits would truncate them *)
     float_precision = 8;
   }
 

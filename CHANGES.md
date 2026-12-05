@@ -3,6 +3,8 @@
 * Fixed : all the occurrences of type `int` (without size) shared the same size variable, so that giving a size to
   one of them (with a type coercion, for ex.) gave it to all the others (also affected the server mode, where the
   size persisted from one request to the next)
+* Unsized ints are now written on 32 bits (instead of 8) in VCD traces : their values are not bounded, and larger
+  values were truncated (option `-vcd_int_size` can still be used to change this width)
 
 # 2.3.1 (Mar 5, 2026)
 
