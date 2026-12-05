@@ -15,6 +15,8 @@
 * Server mode : the options given for a compilation no longer remain set for the following ones (for ex., a
   compilation without target could run the simulation requested by the previous one, and stop the server when the
   model had no testbench)
+* Server mode : a simulation requested for a program without testbench no longer stops the server (an error is
+  returned instead)
 
 # 2.3.1 (Mar 5, 2026)
 

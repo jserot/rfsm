@@ -87,6 +87,8 @@ let message e =
        2, asprintf "%aSystemC backend; cannot assign non-scalar output %s\n" pp_loc loc id
     | L.Vhdl.Invalid_output_assign (id,loc) ->
        2, asprintf "%aVHDL backend; cannot assign non-scalar output %s\n" pp_loc loc id
+    | Misc.No_testbench ->
+       1, asprintf "No testbench to simulate.\n"
     | Misc.Not_implemented msg ->
        22, asprintf "Not implemented: %s.\n" msg
     | Misc.Fatal_error msg ->

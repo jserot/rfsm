@@ -125,10 +125,8 @@ struct
          let vcd_file = !Options.target_dir ^ "/" ^ !Options.main_prefix ^ ".vcd" in
          add_generated_file vcd_file;
          run ~vcd_file p s
-       else begin
-           Printf.eprintf "No testbench to simulate.\n"; flush stderr;
-           exit 1
-         end
+       else
+         raise Misc.No_testbench (* Not [exit] : in server mode, the server would stop *)
     | None ->
        ()
     end;

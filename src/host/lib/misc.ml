@@ -11,6 +11,7 @@
 
 exception Not_implemented of string
 exception Fatal_error of string
+exception No_testbench (* Simulation requested for a program without testbench *)
 
 type act_semantics =
   | Sequential
