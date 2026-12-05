@@ -22,7 +22,7 @@ let message e =
   | Types.Type_circularity (loc,ty,ty')
   | Typing.Type_conflict (loc,ty,ty')
   | Types.Type_conflict (loc,ty,ty') ->
-      2, asprintf "%aTyPing error: cannot unify types %a and %a\n"
+      2, asprintf "%aTyping error: cannot unify types %a and %a\n"
            pp_loc loc (Types.pp_typ ~abbrev:false) ty (Types.pp_typ ~abbrev:false) ty'
   | Typing.Illegal_cast e -> 
       2, asprintf "%aIllegal cast\n" pp_loc e.Rfsm.Annot.loc
