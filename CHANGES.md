@@ -20,6 +20,8 @@
 * Fixed : option `-vhdl_rst_duration` set the duration of the events instead of the one of the reset signal
 * Invalid size annotations of `int` types are now rejected : size 0 (`int<0>`) and ranges whose lower bound exceeds the
   upper bound (`int<9:0>`), including when the size is given by a parameter
+* Ranged ints (`int<lo:hi>`) are now written in VCD traces with the width needed to represent their bounds (instead
+  of the default width of unsized ints)
 
 # 2.3.1 (Mar 5, 2026)
 
