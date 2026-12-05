@@ -1,6 +1,11 @@
 COMPILER
 
-- allow non-constant expressions in state valuations (ex: `states: S with o=var` where `var` is a local variable)
+- allow non-constant expressions in state valuations (ex: `states: S with o=var` where `var` is a local variable).
+  This would also allow type coercions in valuations (ex: `o=3::int<4>`, currently a syntax error)
+- semantics of sized ints : the simulator neither wraps `int<n>` values (modulo 2^n) nor checks the bounds of
+  `int<lo:hi>` values (only the VCD traces truncate them to the declared width), whereas the VHDL backend wraps them
+  with `-vhdl_numeric_std` (`unsigned`) and does not without (`integer`). Make simulation and VHDL code consistent
+  (and translate `int<lo:hi>` as `integer range lo to hi` in VHDL declarations, currently printed as `integer`)
 - support for synchronous actions (allow `examples/full/single/pgcd:sim` for ex.)
 - allow shared signals with multiple writers in VHDL
 - allow arrays as parameters (ex: `fsm model fir <c: int array[3],...)`)
@@ -25,5 +30,4 @@ DIST
 - opam install `etc/lib/{systemc,vhdl}`  and `src/host/lib/options_spec.txt` (to be used when building `grasp`)
 
 DOC
-- update `src/host/lib/server_protocol.md`
 - clean .tex files
