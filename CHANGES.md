@@ -7,6 +7,9 @@
   values were truncated (option `-vcd_int_size` can still be used to change this width)
 * Server mode : the types of the symbols in the context of a checked fragment can be any type expression (`int<8>`,
   `int<0:9>`, ...), and not only a basic type name (`int`, `bool`, `event`)
+* Server mode : a failed compilation now returns the same error message as the command-line compiler (with the
+  location of the error), instead of the raw exception. The errors detected when checking a fragment are also
+  reported with a readable message
 
 # 2.3.1 (Mar 5, 2026)
 

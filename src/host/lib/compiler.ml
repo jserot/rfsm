@@ -48,6 +48,7 @@ module Make
   : T =
 struct
 
+  let print_error_locations = Error.print_locations
   module Error = Error.Make(L)(Lexer)(Parser)
       
   let usage = "usage: rfsmc [options...] files"
@@ -134,6 +135,7 @@ struct
 
   let check_fragment (type_check:bool) (f: Fragment.t) =
     let open L in
+    print_error_locations := false; (* The locations of the errors would not refer to a source file *)
     try
       (* The types of the symbols are full type expressions ([int<8>], [int<0:9>], ...) *)
       let mk_iov (id,t) =
@@ -172,7 +174,7 @@ struct
          | Parser.Error ->
              Response.CheckingFailed "syntax error"
          | _ ->
-             Response.CheckingFailed (Printf.sprintf "syntax error: %s" (Printexc.to_string exn))
+             Response.CheckingFailed (String.trim (snd (Error.message exn)))
        end 
 
   let handle_request req =
@@ -185,12 +187,17 @@ struct
         Arg.current := 0;
         source_files := [];
         generated_files := [];
+        print_error_locations := true;
         begin try
           Arg.parse_argv (Array.of_list (Sys.argv.(0) :: args)) (Options.spec @ L.Guest.Options.specs) anonymous usage;
           compile ();
           Response.CompilationOk !generated_files
-        with Arg.Bad m-> 
+        with
+        | Arg.Bad m-> 
           Response.CompilationFailed ("illegal compiler argument: " ^ m) 
+        | e ->
+          (* The message is the one printed by the command-line compiler (with the location of the error) *)
+          Response.CompilationFailed (snd (Error.message e))
         end
 
   exception EndOfService

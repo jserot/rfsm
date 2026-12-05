@@ -11,14 +11,21 @@
 
 (**{1 Error handling} *)
 
+let print_locations = ref true
+  (* When false, the error messages do not give the location of the error. This is the case for the program
+     fragments checked in server mode, whose locations do not refer to a source file *)
+
 let pp_loc fmt loc = 
-  if !Options.server_mode then ()
+  if not !print_locations then ()
   (* else if !Options.gui then Format.fprintf fmt "* Where: \"%s\"\n* Reason: " (Location.text_of_location loc) *)
   else Location.pp_location fmt loc
 
 (** Output signature of the functor {!Error.Make} *)
 module type T = sig
+  val message: exn -> int * string
+    (** [message e] returns the exit code and the message describing exception [e] *)
   val handle: exn -> unit
+    (** [handle e] prints the message describing exception [e] on [stderr] and exits with the corresponding code *)
 end
 
 module type PARSER = sig
@@ -34,7 +41,7 @@ end
 module Make (L: Host.T) (Lexer: LEXER) (Parser: PARSER) : T =
 struct
 
-let handle e =
+let message e =
   let open Location in
   let open Format in
   match e with
@@ -42,75 +49,60 @@ let handle e =
        let pos1 = Lexing.lexeme_start !input_lexbuf in
        let pos2 = Lexing.lexeme_end !input_lexbuf in
        let loc = Loc(!input_name,pos1, pos2) in
-       eprintf "%aSyntax error\n" pp_loc loc;
-       flush stderr;
-       exit 1
+       1, asprintf "%aSyntax error\n" pp_loc loc
     | Lexer.Lexical_error(Lexer.Illegal_character, pos1, pos2) ->
-       eprintf "%aIllegal character.\n" pp_loc (Loc(!input_name,pos1, pos2)); flush stderr; exit 1
+       1, asprintf "%aIllegal character.\n" pp_loc (Loc(!input_name,pos1, pos2))
     | Ident.Undefined (what,loc,s) ->
-       eprintf "%aUndefined %s: %a\n" pp_loc loc what Ident.pp s;
-       exit 2
+       2, asprintf "%aUndefined %s: %a\n" pp_loc loc what Ident.pp s
     | Ident.Duplicate (what,loc,x) -> 
-      eprintf "%aDuplicate %s: %a\n" pp_loc loc what Ident.pp x; exit 2
+       2, asprintf "%aDuplicate %s: %a\n" pp_loc loc what Ident.pp x
     | L.Syntax.Invalid_symbol(x,loc,reason) ->
-       eprintf "%aInvalid symbol reference: \"%a\" %s\n" pp_loc loc Ident.pp x reason;
-       exit 2
+       2, asprintf "%aInvalid symbol reference: \"%a\" %s\n" pp_loc loc Ident.pp x reason
     | L.Typing.Duplicate_symbol (loc,s) -> 
-       eprintf "%aThe symbol %a is already defined in this context\n" pp_loc loc Ident.pp s;
-       exit 2
+       2, asprintf "%aThe symbol %a is already defined in this context\n" pp_loc loc Ident.pp s
     | L.Typing.Duplicate_state (loc,name) ->
-       eprintf "%aDuplicate state name: %a\n" pp_loc loc Ident.pp name;
-       exit 2
+       2, asprintf "%aDuplicate state name: %a\n" pp_loc loc Ident.pp name
     | L.Typing.Invalid_state (loc,name) ->
-       eprintf "%aNo state named %a\n" pp_loc loc Ident.pp name;
-       exit 2
+       2, asprintf "%aNo state named %a\n" pp_loc loc Ident.pp name
     | L.Typing.Illegal_inst loc ->
-       eprintf "%aCannot instantiate model: formal and actual parameters do not match\n" pp_loc loc;
-       exit 2
+       2, asprintf "%aCannot instantiate model: formal and actual parameters do not match\n" pp_loc loc
     | L.Typing.No_event_input loc ->
-       eprintf "%aThere must be at least one input with type event for this model\n" pp_loc loc;
-       exit 2
+       2, asprintf "%aThere must be at least one input with type event for this model\n" pp_loc loc
     | L.Typing.Illegal_state_output (loc,q,o) ->
-       eprintf "%aIllegal valuation for output %a in state %a\n" pp_loc loc Ident.pp o Ident.pp q;
-       exit 2
+       2, asprintf "%aIllegal valuation for output %a in state %a\n" pp_loc loc Ident.pp o Ident.pp q
     | L.Typing.Type_mismatch (loc,t,t') ->
-       eprintf "%aType mismatch: the expected type here was %s, not %a\n" pp_loc loc t L.Typing.HostSyntax.pp_typ t' ;
-       exit 2
+       2, asprintf "%aType mismatch: the expected type here was %s, not %a\n" pp_loc loc t L.Typing.HostSyntax.pp_typ t'
     | L.Dynamic.Illegal_stimulus_value loc ->
-       eprintf "%aIllegal stimulus value\n" pp_loc loc;
-       exit 2
+       2, asprintf "%aIllegal stimulus value\n" pp_loc loc
     | L.Dynamic.Non_deterministic_transition (f, t, ts) ->
-       eprintf "Error when simulating FSM %s: non deterministic transitions found at t=%d: %a\n" 
-         f t (Ext.List.pp_v L.Syntax.ppf_transition) ts;
-       exit 2
+       2, asprintf "Error when simulating FSM %s: non deterministic transitions found at t=%d: %a\n" 
+            f t (Ext.List.pp_v L.Syntax.ppf_transition) ts
     | L.Guest.Value.Unsupported_vcd v ->
-       eprintf "No VCD conversion for value %a\n" L.Guest.Value.pp v;
-       exit 2
+       2, asprintf "No VCD conversion for value %a\n" L.Guest.Value.pp v
     | L.Guest.Static.Non_static_value e ->
-       eprintf "%aThis expression cannot be statically evaluated\n" pp_loc e.Annot.loc;
-       exit 2
+       2, asprintf "%aThis expression cannot be statically evaluated\n" pp_loc e.Annot.loc
     | L.Vcd.Unsupported (ty,v) ->
-       eprintf "No representation for VCD type/value: %a:%a\n" Vcd_types.pp_vcd_typ ty Vcd_types.pp_vcd_value v;
-       exit 2
+       2, asprintf "No representation for VCD type/value: %a:%a\n" Vcd_types.pp_vcd_typ ty Vcd_types.pp_vcd_value v
     | L.Systemc.Invalid_output_assign (id,loc) ->
-       eprintf "%aSystemC backend; cannot assign non-scalar output %s\n" pp_loc loc id;
-       exit 2
+       2, asprintf "%aSystemC backend; cannot assign non-scalar output %s\n" pp_loc loc id
     | L.Vhdl.Invalid_output_assign (id,loc) ->
-       eprintf "%aVHDL backend; cannot assign non-scalar output %s\n" pp_loc loc id;
-       exit 2
+       2, asprintf "%aVHDL backend; cannot assign non-scalar output %s\n" pp_loc loc id
     | Misc.Not_implemented msg ->
-       eprintf "Not implemented: %s.\n" msg; flush stderr;
-       exit 22
+       22, asprintf "Not implemented: %s.\n" msg
     | Misc.Fatal_error msg ->
-       eprintf "Internal error: %s.\n" msg; flush stderr;
-       exit 23
+       23, asprintf "Internal error: %s.\n" msg
     | Sys_error msg ->
-       eprintf "Input/output error: %s.\n" msg; flush stderr;
-       exit 21
-    | Sys.Break -> flush stderr; exit 20
-    | End_of_file -> exit 0
+       21, asprintf "Input/output error: %s.\n" msg
+    | Sys.Break -> 20, ""
+    | End_of_file -> 0, ""
     | e ->
-       if !Options.dump_backtrace then Printexc.print_backtrace stderr;
-       L.Guest.Error.handle e
+       L.Guest.Error.message e
+
+let handle e =
+  if !Options.dump_backtrace then Printexc.print_backtrace stderr;
+  let code, msg = message e in
+  prerr_string msg;
+  flush stderr;
+  exit code
 
 end

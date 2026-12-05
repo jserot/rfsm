@@ -424,6 +424,9 @@ end
 (**{2 Error handling} *)
 module type ERROR = sig
 
+  val message: exn -> int * string
+    (** [message e] should return the exit code and the message describing the guest-level exception [e]. *)
+
   val handle: exn -> unit
     (** This function will be called to handle guest-level exceptions, {e i.e.} exceptions raised by guest specific
     functions and not handled by the host language. *)

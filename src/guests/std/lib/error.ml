@@ -13,45 +13,49 @@
 
 module Location = Rfsm.Location
 
-let handle e =
+let message e =
   let open Format in
   let open Rfsm.Error in
   match e with
   | Builtins.Unknown_value -> 
-      eprintf "Cannot operate on undefined values\n"; exit 2
+      2, asprintf "Cannot operate on undefined values\n"
   | Types.Type_circularity (loc,ty,ty')
   | Typing.Type_conflict (loc,ty,ty')
   | Types.Type_conflict (loc,ty,ty') ->
-      eprintf "%aTyPing error: cannot unify types %a and %a\n"
-        pp_loc loc (Types.pp_typ ~abbrev:false) ty (Types.pp_typ ~abbrev:false) ty'; exit 2
+      2, asprintf "%aTyPing error: cannot unify types %a and %a\n"
+           pp_loc loc (Types.pp_typ ~abbrev:false) ty (Types.pp_typ ~abbrev:false) ty'
   | Typing.Illegal_cast e -> 
-      eprintf "%aIllegal cast\n" pp_loc e.Rfsm.Annot.loc; exit 2
+      2, asprintf "%aIllegal cast\n" pp_loc e.Rfsm.Annot.loc
   | Typing.Illegal_expr (loc,what) -> 
-      eprintf "%aIllegal expression: %s\n" pp_loc loc what; exit 2
+      2, asprintf "%aIllegal expression: %s\n" pp_loc loc what
   | Syntax.Invalid_parameter (loc,p) -> 
-      eprintf "%aInvalid type parameter : %a. Should be an constant integer expression\n" pp_loc loc Rfsm.Ident.pp p; exit 2
+      2, asprintf "%aInvalid type parameter : %a. Should be an constant integer expression\n" pp_loc loc Rfsm.Ident.pp p
   | Eval.Uninitialized (what,loc) -> 
-     if loc = Location.no_location then eprintf "Uninitialized value: %s\n" what
-     else eprintf "%aUninitialized value: %s\n" pp_loc loc what; 
-     exit 2
+     if loc = Location.no_location then 2, asprintf "Uninitialized value: %s\n" what
+     else 2, asprintf "%aUninitialized value: %s\n" pp_loc loc what
   | Eval.Out_of_bound (loc,i,lo,hi) -> 
-      eprintf "%aOut of bound array access (%d not in [%d,%d])\n" pp_loc loc i lo hi; exit 2
+      2, asprintf "%aOut of bound array access (%d not in [%d,%d])\n" pp_loc loc i lo hi
   | Eval.Illegal_application e -> 
-      eprintf "%aIllegal application\n" pp_loc e.Rfsm.Annot.loc; exit 2
+      2, asprintf "%aIllegal application\n" pp_loc e.Rfsm.Annot.loc
   | Ctask.Unsupported_type t ->
-      eprintf "CTask backend: unsupported type: %a\n" (Types.pp_typ ~abbrev:false) t; exit 2
+      2, asprintf "CTask backend: unsupported type: %a\n" (Types.pp_typ ~abbrev:false) t
   | Systemc.Unsupported_type t ->
-      eprintf "SystemC backend: unsupported type: %a\n" (Types.pp_typ ~abbrev:false) t; exit 2
+      2, asprintf "SystemC backend: unsupported type: %a\n" (Types.pp_typ ~abbrev:false) t
   | Systemc.Unsupported_expr e ->
-      eprintf "%aSystemC backend: unsupported expression\n" pp_loc e.Rfsm.Annot.loc; exit 2
+      2, asprintf "%aSystemC backend: unsupported expression\n" pp_loc e.Rfsm.Annot.loc
   | Systemc.Unsupported_value v ->
-      eprintf "SystemC backend: unsupported value: %a\n" Value.pp v; exit 2
+      2, asprintf "SystemC backend: unsupported value: %a\n" Value.pp v
   | Vhdl.Unsupported_type t ->
-      eprintf "VHDL backend: unsupported type: %a\n" (Types.pp_typ ~abbrev:false) t; exit 2
+      2, asprintf "VHDL backend: unsupported type: %a\n" (Types.pp_typ ~abbrev:false) t
   | Vhdl.Unsupported_expr e ->
-      eprintf "%aVHDL backend: unsupported expression\n" pp_loc e.Rfsm.Annot.loc; exit 2
+      2, asprintf "%aVHDL backend: unsupported expression\n" pp_loc e.Rfsm.Annot.loc
   | Vhdl.Illegal_cast e ->
-      eprintf "%aVHDL backend: illegal cast\n" pp_loc e.Rfsm.Annot.loc; exit 2
+      2, asprintf "%aVHDL backend: illegal cast\n" pp_loc e.Rfsm.Annot.loc
   | e ->
-     eprintf "Internal error: %s.\n" (Printexc.to_string e);
-     flush stderr; exit 100
+     100, asprintf "Internal error: %s.\n" (Printexc.to_string e)
+
+let handle e =
+  let code, msg = message e in
+  prerr_string msg;
+  flush stderr;
+  exit code
