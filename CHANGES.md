@@ -22,6 +22,8 @@
   upper bound (`int<9:0>`), including when the size is given by a parameter
 * Ranged ints (`int<lo:hi>`) are now written in VCD traces with the width needed to represent their bounds (instead
   of the default width of unsized ints)
+* Examples : removed option `-dot_no_captions` (replaced by `-dot_captions` in version 2.2) from examples
+  `multi/sync-{ev1,ev2,sv1,sv2}`, whose DOT generation failed
 
 # 2.3.1 (Mar 5, 2026)
 
