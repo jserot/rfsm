@@ -18,6 +18,8 @@
 * Server mode : a simulation requested for a program without testbench no longer stops the server (an error is
   returned instead)
 * Fixed : option `-vhdl_rst_duration` set the duration of the events instead of the one of the reset signal
+* Invalid size annotations of `int` types are now rejected : size 0 (`int<0>`) and ranges whose lower bound exceeds the
+  upper bound (`int<9:0>`), including when the size is given by a parameter
 
 # 2.3.1 (Mar 5, 2026)
 

@@ -45,6 +45,7 @@ let localize_env env = env (*{ env with te_vars = Rfsm.Env.localize env.te_vars 
 exception Illegal_cast of Syntax.expr
 exception Illegal_expr of Location.t * string
 exception Illegal_parameter_value of Syntax.expr
+exception Illegal_size of Location.t * string (* Invalid size annotation of an [int] type *)
 
 let eval_param e = (** Static evaluation of type size parameters *)
   (* Note: this cannot go into [Static], as expected, because this will create a dependency loop btw modules :( *)
@@ -105,7 +106,18 @@ and size_of_size_expr env ~loc c se =
      if Env.mem i env.te_params
      then Types.SzConst (Env.find i env.te_params)   (* When typing FSM instances, resolve type parameters *)
      else Types.SzParam i in                         (* When typing FSM models *)
+  let check_int_size sz = (* A size must be at least 1 and the lower bound of a range at most its upper bound *)
+    begin match sz with
+    | Types.SzVal1 (Types.SzConst n) when n < 1 ->
+       raise (Illegal_size (loc, Printf.sprintf "int<%d> : the size must be at least 1" n))
+    | Types.SzVal2 (Types.SzConst lo, Types.SzConst hi) when lo > hi ->
+       raise (Illegal_size (loc, Printf.sprintf "int<%d:%d> : the lower bound must not exceed the upper bound" lo hi))
+    | _ -> ()
+    end;
+    sz in
   match c.Rfsm.Ident.id, se with
+  | "int", [s] -> check_int_size (Types.SzVal1 (size_val_of s))
+  | "int", [s1;s2] -> check_int_size (Types.SzVal2 (size_val_of s1, size_val_of s2))
   | "int", [] -> Types.new_size_var ()  (* Special case *)
   | "array", [] -> Types.new_size_var ()  (* Special case *)
   | _, [] -> Types.SzNone

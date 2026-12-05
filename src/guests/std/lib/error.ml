@@ -26,6 +26,8 @@ let message e =
            pp_loc loc (Types.pp_typ ~abbrev:false) ty (Types.pp_typ ~abbrev:false) ty'
   | Typing.Illegal_cast e -> 
       2, asprintf "%aIllegal cast\n" pp_loc e.Rfsm.Annot.loc
+  | Typing.Illegal_size (loc,what) -> 
+      2, asprintf "%aInvalid size annotation: %s\n" pp_loc loc what
   | Typing.Illegal_expr (loc,what) -> 
       2, asprintf "%aIllegal expression: %s\n" pp_loc loc what
   | Syntax.Invalid_parameter (loc,p) -> 
