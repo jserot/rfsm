@@ -1,4 +1,4 @@
-# 2.3.2 (unreleased)
+# 2.3.2 (Dec 5, 2026)
 
 * Fixed : all the occurrences of type `int` (without size) shared the same size variable, so that giving a size to
   one of them (with a type coercion, for ex.) gave it to all the others (also affected the server mode, where the
