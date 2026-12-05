@@ -86,6 +86,11 @@ let add_env exc env (k,v)  =
 let rec type_of_type_expr env te =
   let ty =
     match te.Annot.desc with
+    | Syntax.TeConstr (c,[],[]) when c.Rfsm.Ident.id = "int" ->
+       (* Each occurrence of [int] gets its own size variable. The type bound to "int" in the environment cannot be
+          returned here : its size variable would be shared by all the occurrences, so that the size given to one
+          of them (by unification) would be given to all the others *)
+       Types.type_unsized_int ()
     | Syntax.TeConstr (c,[],[]) ->
        snd @@ lookup_tycon ~loc:te.Annot.loc c env
     | Syntax.TeConstr (c,args,sz) ->
