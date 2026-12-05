@@ -17,6 +17,7 @@
   model had no testbench)
 * Server mode : a simulation requested for a program without testbench no longer stops the server (an error is
   returned instead)
+* Fixed : option `-vhdl_rst_duration` set the duration of the events instead of the one of the reset signal
 
 # 2.3.1 (Mar 5, 2026)
 
