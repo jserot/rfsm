@@ -61,8 +61,10 @@
 
 %type <Lang.L.Syntax.program> program
 %type <Lang.L.Syntax.fragment_obj> fragment_obj
+%type <Lang.L.Syntax.type_expr> fragment_type
 %start program
 %start fragment_obj
+%start fragment_type
 
 %{
 (* #include "guest_open.mly" *)
@@ -259,6 +261,9 @@ fragment_obj:
   | GUARD e=expr EOF { Lang.L.Syntax.Guard e }
   | ACTION a=action EOF { Lang.L.Syntax.Action a }
   | SVAL ov=outp_valuation EOF { let (id,e) = ov in Lang.L.Syntax.SVal (id,e) }
+
+fragment_type: (* Type of a symbol in the context of a fragment (server mode) *)
+  | t=type_expr EOF { t }
 
 /* fragment: */
 /*   | iovs = list(terminated(iov,SEMICOLON)) */

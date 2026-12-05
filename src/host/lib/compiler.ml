@@ -21,9 +21,11 @@ module type PARSER = sig
   type token 
   type program
   type fragment_obj
+  type type_expr
   exception Error
   val program: (Lexing.lexbuf -> token) -> Lexing.lexbuf -> program
   val fragment_obj: (Lexing.lexbuf -> token) -> Lexing.lexbuf -> fragment_obj
+  val fragment_type: (Lexing.lexbuf -> token) -> Lexing.lexbuf -> type_expr
 end
 
 (** Signature for the [Lexer] input to the functor {!Compiler.Make} *)
@@ -41,7 +43,8 @@ module Make
          (Parser: PARSER
             with type token = Lexer.token
              and type program = L.Syntax.program
-             and type fragment_obj = L.Syntax.fragment_obj)
+             and type fragment_obj = L.Syntax.fragment_obj
+             and type type_expr = L.Syntax.type_expr)
   : T =
 struct
 
@@ -132,7 +135,12 @@ struct
   let check_fragment (type_check:bool) (f: Fragment.t) =
     let open L in
     try
-      let mk_iov (id,t) = Ident.mk id, Syntax.mk_basic_type_expr t in
+      (* The types of the symbols are full type expressions ([int<8>], [int<0:9>], ...) *)
+      let mk_iov (id,t) =
+        let te =
+          try analyse_string ~lexer:Lexer.main ~parser:Parser.fragment_type t
+          with Parser.Error | Lexer.Lexical_error _ -> raise (Guest.Syntax.Illegal_type t) in
+        Ident.mk id, te in
       let pf = {
         Syntax.pf_inps = List.map mk_iov f.Fragment.inps;
         Syntax.pf_outps = List.map mk_iov f.Fragment.outps;

@@ -5,6 +5,8 @@
   size persisted from one request to the next)
 * Unsized ints are now written on 32 bits (instead of 8) in VCD traces : their values are not bounded, and larger
   values were truncated (option `-vcd_int_size` can still be used to change this width)
+* Server mode : the types of the symbols in the context of a checked fragment can be any type expression (`int<8>`,
+  `int<0:9>`, ...), and not only a basic type name (`int`, `bool`, `event`)
 
 # 2.3.1 (Mar 5, 2026)
 
