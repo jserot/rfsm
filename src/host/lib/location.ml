@@ -18,6 +18,13 @@ let input_name = ref ""                       (* Input file name. *)
 and input_chan = ref stdin                    (* The channel opened on the input. *)
 and input_lexbuf = ref (Obj.magic 0 : lexbuf) (* The lexer buffer on the input. *)
 
+let close_input () =
+  (* Closes the channel opened on the input, if any. When the compiler runs as a server, it must be called after each
+     compilation : otherwise, each one leaves a file open *)
+  if !input_chan != stdin then close_in_noerr !input_chan;
+  input_chan := stdin;
+  input_name := ""
+
 let error_prompt = ">"
 
 type t =
@@ -146,8 +153,9 @@ let output_loc fmt input seek line_flag (Loc(_,pos1, pos2)) =
 
 let pp_location fmt ((Loc (filename,_,_)) as loc) =
   if String.length !input_name > 0 then begin
+    let other_file = filename <> !input_name in (* This may happen when [pp_location] is called after the parsing step.. *)
     let fname, chan = 
-      if filename <> !input_name then (* This may happen when [pp_location] is called after the parsing step.. *)
+      if other_file then
         filename, open_in filename                                                                                      
       else
         filename,
@@ -157,6 +165,7 @@ let pp_location fmt ((Loc (filename,_,_)) as loc) =
     output_loc
       fmt (fun () -> input_char chan) (seek_in chan) true
       loc;
+    if other_file then close_in_noerr chan;
     seek_in !input_chan p
   end else begin
     Format.fprintf fmt "Toplevel input:\n";

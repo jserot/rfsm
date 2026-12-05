@@ -68,6 +68,7 @@ struct
     flush stdout
 
   let analyse_file ~lexer:lexer ~parser:parse fname = 
+    Location.close_input (); (* The previous input file, if any *)
     let ic = open_in_bin fname in
     Location.input_name := fname;
     Location.input_chan := ic;
@@ -188,7 +189,7 @@ struct
         source_files := [];
         generated_files := [];
         print_error_locations := true;
-        begin try
+        let response = begin try
           Arg.parse_argv (Array.of_list (Sys.argv.(0) :: args)) (Options.spec @ L.Guest.Options.specs) anonymous usage;
           compile ();
           Response.CompilationOk !generated_files
@@ -198,7 +199,9 @@ struct
         | e ->
           (* The message is the one printed by the command-line compiler (with the location of the error) *)
           Response.CompilationFailed (snd (Error.message e))
-        end
+        end in
+        Location.close_input (); (* After the error message, which may quote the input file *)
+        response
 
   exception EndOfService
 

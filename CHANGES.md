@@ -10,6 +10,8 @@
 * Server mode : a failed compilation now returns the same error message as the command-line compiler (with the
   location of the error), instead of the raw exception. The errors detected when checking a fragment are also
   reported with a readable message
+* Server mode : fixed a file descriptor leak (the source files of each compilation were left open, leading to a
+  "Too many open files" error after a few hundred compilations)
 
 # 2.3.1 (Mar 5, 2026)
 

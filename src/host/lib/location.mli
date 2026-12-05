@@ -21,6 +21,9 @@ val get_current_location : unit -> t
 val no_location : t
 val input_name : string ref
 val input_chan : in_channel ref
+
+val close_input: unit -> unit
+  (** Closes the channel opened on the input file, if any, and resets [input_chan] and [input_name] *)
 val input_lexbuf : Lexing.lexbuf ref
 
 val pp_location: Format.formatter -> t -> unit
