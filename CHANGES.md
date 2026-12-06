@@ -1,3 +1,9 @@
+# 2.4.0 (unreleased)
+
+* Specification of the integer types (user manual, section "Types") : `int` (signed, unsized), `uint<n>`
+  (unsigned, modulo 2^n, formerly `int<n>`), `sint<n>` (signed, two's complement, modulo 2^n) and
+  `int<lo:hi>` (checked range), conversions and translation to SystemC and VHDL
+
 # 2.3.2 (Dec 5, 2026)
 
 * Fixed : all the occurrences of type `int` (without size) shared the same size variable, so that giving a size to

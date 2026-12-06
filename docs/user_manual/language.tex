@@ -62,7 +62,7 @@ between \verb|(...)|. Parameters, if present are given between \verb|<...>| and 
 definition of \emph{generic} models. Examples :
 
 \begin{center}
-\example{\lstinline[language=Rfsm]|fsm model cntmod8 (in h: event, out s: int<0..7>) \{ ... \}|}
+\example{\lstinline[language=Rfsm]|fsm model cntmod8 (in h: event, out s: uint<3>) \{ ... \}|}
 \end{center}
 
 \begin{center}
@@ -937,39 +937,151 @@ assigns value 65 to \verb|n| (ASCII code) and, then, value \verb|'B'| to \verb|c
 % \end{table}
 
 \medskip
-\step The type \texttt{int} can be refined using a \emph{size} or a \emph{range annotation}. The
-type \verb|int<sz>|, where \verb|sz| is an integer, is the type of integers which can be encoded using
-\verb|n| bits. The type \verb|int<min:max>|, where both \verb|min| and \verb|max| are integers, is
-the type of integers whose value ranges from \verb|min| to \verb|max|. The size and range limits,
-can be given as litteral constants (ex: \verb|8|) or as parameter values\footnote{Provided, of
-  course, that the corresponding parameter as type \texttt{int}.}, as for the type of the
-variable \texttt{k} in Listing~\ref{lst:rfsm-gensig}.
+\step \label{sec:integers} \textbf{Integers.} RFSM provides four kinds of integer types. They differ by the
+set of values they describe and by what happens when the result of an operation does not belong to this
+set. The general rule is that a program gives the same results when simulated by the RFSM interpreter
+and when compiled to SystemC or VHDL. The (few) exceptions to this rule are listed at the end of this
+section.
+
+\begin{itemize}
+\item \verb|int| is the type of (signed) integers, without any size annotation. It is the type to be
+  used when only the values matter, typically for programs which are only simulated. Values are
+  represented on 63 bits by the interpreter and on 32 bits in the generated C, SystemC and VHDL code.
+  Bit-level operations (shifts, bitwise logical operations and bit extraction, see
+  Table~\ref{tab:int-ops}) are not allowed on values of this type.
+\item \verb|uint<n>| is the type of \emph{unsigned} integers represented on \verb|n| bits, \emph{i.e.}
+  with values ranging from $0$ to $2^n-1$. Arithmetic on these values is performed \emph{modulo}
+  $2^n$ : the result of each operation is brought back to \verb|n| bits by discarding its higher order
+  bits. For example, if \verb|c| has type \verb|uint<3>| and value 7, the expression \verb|c+1| gives
+  0. If \verb|c| has value 0, \verb|c-1| gives 7.
+\item \verb|sint<n>| is the type of \emph{signed} integers represented on \verb|n| bits in two's
+  complement, \emph{i.e.} with values ranging from $-2^{n-1}$ to $2^{n-1}-1$. Arithmetic on these
+  values is also performed modulo $2^n$. For example, if \verb|c| has type \verb|sint<8>| and value
+  127, the expression \verb|c+1| gives -128.
+\item \verb|int<lo:hi>| is the type of integers whose value ranges from \verb|lo| to \verb|hi|, where
+  \verb|lo| and \verb|hi| are (possibly negative) integers, with $\verb|lo| \leq \verb|hi|$. Values of
+  this type are not reduced : the interpreter checks, each time a variable or an output of this type
+  is assigned, that the assigned value belongs to the range, and stops with an error otherwise. The
+  intermediate results of an expression are not checked. For example, if \verb|i| has type
+  \verb|int<0:9>| and value 9, the assignment \verb|i:=(i+1)-1| is correct, whereas \verb|i:=i+1| is
+  an error.
+\end{itemize}
+
+The sizes (\verb|n|) and range limits (\verb|lo|, \verb|hi|) can be given as litteral constants (ex:
+\verb|8|) or as parameter values\footnote{Provided, of course, that the corresponding parameter as type
+  \texttt{int}.}, as for the type of the variable \texttt{k} in Listing~\ref{lst:rfsm-gensig}. A size
+must be at least 1.
 
 \medskip
-\step Supported operations on values of type \texttt{int} are described in Table~\ref{tab:int-ops}.
-If \verb|n| is an integer and \verb|hi| (resp. \verb|lo|) an integer expression then \verb|n[hi:lo]|
-designates the value represented by the bits \verb|hi|...\verb|lo| in the binary representation of
-\verb|n|. Bit ranges can be both read (ex: \verb|x=y[6:2]|) or written (ex: \verb|x[8:4]:=0|). The
-syntax \verb|n[i]|, where \verb|n| is an integer is equivalent to \verb|n[i:i]|. The \emph{cast}
-operator (\verb|::|) can be used to combine integers with different sizes (for example, if \verb|n|
-has type \verb|int<16>| and \verb|m| has type \verb|int<8>|, writing \verb|n:=n+m| is not allowed
-and must be written, instead, \verb|n:=n+m::int<16>|. Note that the
-logical ``or'' operator is denoted ``\verb+||+'' because the single ``\verb+|+'' is already used in
-the syntax.
+\noindent\emph{Note}. In versions prior to 2.4, the type \verb|uint<n>| was written \verb|int<n>|. This
+notation is still accepted, as a synonym of \verb|uint<n>|, but the compiler issues a warning. It
+will be removed in a future version.
+
+\medskip
+\step \textbf{Mixing integers and conversions}. Integers of different kinds, or of the same kind but
+with different sizes or ranges, cannot be mixed in an expression or an assignment. For example, if
+\verb|n| has type \verb|uint<16>| and \verb|m| has type \verb|uint<8>|, writing \verb|n:=n+m| is not
+allowed. One of the operands must be converted using the \emph{cast} operator~\verb|::|. Here~:
+\verb|n:=n+m::uint<16>|. Integer constants, on the other hand, can be used with any integer type (ex:
+\verb|n:=n+1|).
+
+There are two exceptions to this rule, in which a value of type \verb|uint<n>|, \verb|sint<n>| or
+\verb|int<lo:hi>| is \emph{implicitly} converted to type \verb|int| (this conversion never changes the
+value)~:
+\begin{itemize}
+\item when it is assigned to a variable or an output of type \verb|int|. For example, if \verb|k| has
+  type \verb|int|, \verb|m| type \verb|uint<8>| and \verb|n| type \verb|uint<16>|, the assignments
+  \verb|k:=m| and \verb|k:=n| are both correct (and \verb|k| keeps type \verb|int|);
+\item when it is compared to a value of type \verb|int| (ex: \verb|k=m| or \verb|m<k|).
+\end{itemize}
+In all the other cases, and in particular inside an arithmetic expression, the conversion must be
+explicit (ex: \verb|k:=k+m::int|). Conversions from \verb|int| to the other integer types, which may
+change the value, are always explicit.
+
+The result of the conversion \verb|e::t| of an integer value \verb|e| to the integer type \verb|t| is
+\begin{itemize}
+\item for \verb|t|=\verb|uint<n>| or \verb|t|=\verb|sint<n>|, the value represented by the \verb|n|
+  lower order bits of \verb|e| (in two's complement), interpreted as an unsigned (resp. signed) number.
+  For example, \verb|300::uint<8>| gives 44, \verb|(-1)::uint<8>| gives 255 and \verb|255::sint<8>|
+  gives -1. Converting to a larger size leaves the value unchanged;
+\item for \verb|t|=\verb|int<lo:hi>|, the value of \verb|e|, which must belong to the range (this is
+  checked by the interpreter);
+\item for \verb|t|=\verb|int|, the value of \verb|e|.
+\end{itemize}
+
+\noindent The values given to the inputs by the stimuli (see Sec.~\ref{sec:inputs-outputs}) are converted
+in the same way to the type of the corresponding input.
+
+\medskip
+\step \textbf{Operations}. Supported operations on integers are described in Table~\ref{tab:int-ops}.
+Both operands of a binary operator must have the same type (which is also the type of the result),
+except for the comparisons between a value of type \verb|int| and a value of another integer type (see
+above).
+For \verb|uint<n>| and \verb|sint<n>| values, the result is brought back to \verb|n| bits, as
+described above. In particular, the product of two \verb|uint<8>| values is a \verb|uint<8>| value
+(only the lower 8 bits are kept) : to get the full product, the operands must be converted first (ex:
+\verb|a::uint<16>*b::uint<16>|).
 
 \begin{table}[h]
 \begin{center}
-\begin{tabular}{|l|l|} \hline
-\verb|+|, \verb|-|, \verb|*|, \verb|/|, \verb|%| (modulo) & arithmetic operations \\ \hline 
-\verb|>>|, \verb|<<| & (logical) shift right and left \\ \hline 
-\verb|&|, \verb+||+, \verb|^| & bitwise and, or and xor \\ \hline 
-\verb|[.:.]| & bit range extraction (ex: \verb|n:=m[5:3]|) \\ \hline 
-\verb|[.]| & single bit extraction (ex: \verb|b:=m[4]|) \\ \hline 
-\verb|::| & resize (ex: \verb|n::int<8>|) \\ \hline 
+\begin{tabular}{|l|l|l|} \hline
+Operator & Operation & Allowed on \\ \hline
+\verb|+|, \verb|-|, \verb|*| & arithmetic operations & all integer types \\ \hline 
+\verb|/| & division (truncated toward 0, ex: \verb|-7/2| = \verb|-3|) & all integer types \\ \hline
+\verb|%| & remainder (sign of the dividend, ex: \verb|-7%2| = \verb|-1|) & all integer types \\ \hline
+\verb|=|, \verb|!=|, \verb|<|, \verb|>|, \verb|<=|, \verb|>=| & comparisons & all integer types \\ \hline
+\verb|<<| & shift left & \verb|uint<n>|, \verb|sint<n>| \\ \hline 
+\verb|>>| & shift right (logical for \verb|uint<n>|, arithmetic for \verb|sint<n>|) & \verb|uint<n>|, \verb|sint<n>| \\ \hline 
+\verb|&|, \verb+||+, \verb|^| & bitwise and, or and xor & \verb|uint<n>|, \verb|sint<n>| \\ \hline 
+\verb|[.:.]| & bit range extraction (ex: \verb|m[5:3]|) & \verb|uint<n>|, \verb|sint<n>| \\ \hline 
+\verb|[.]| & single bit extraction (ex: \verb|m[4]|) & \verb|uint<n>|, \verb|sint<n>| \\ \hline 
+\verb|::| & conversion (ex: \verb|n::uint<8>|) & all integer types \\ \hline 
 \end{tabular}
 \caption{\label{tab:int-ops}Builtin operations on integers}
 \end{center}
 \end{table}
+
+If \verb|m| has type \verb|uint<n>| or \verb|sint<n>|, and \verb|hi| (resp. \verb|lo|) is an integer
+expression, then \verb|m[hi:lo]| designates the (unsigned) value represented by the bits
+\verb|hi|...\verb|lo| of \verb|m|, with $0 \leq \verb|lo| \leq \verb|hi| \leq n-1$ (this is checked
+by the interpreter). Bit ranges can be both read (ex: \verb|x:=y[6:2]|) or written (ex:
+\verb|x[7:4]:=0|). The syntax \verb|m[i]| is equivalent to \verb|m[i:i]|. Note that the logical
+``or'' operator is denoted ``\verb+||+'' because the single ``\verb+|+'' is already used in the
+syntax.
+
+\medskip
+\step \textbf{Translation to the target languages}. Table~\ref{tab:int-targets} gives the translation
+of the integer types in the generated SystemC and VHDL code. The \verb|-vhdl_numeric_std| option of
+previous versions has no effect anymore : the \verb|numeric_std| VHDL library is used whenever the
+program uses \verb|uint<n>| or \verb|sint<n>| values.
+
+\begin{table}[h]
+\begin{center}
+\begin{tabular}{|l|l|l|} \hline
+RFSM & SystemC & VHDL \\ \hline
+\verb|int| & \verb|int| & \verb|integer| \\ \hline
+\verb|uint<n>| & \verb|sc_uint<n>| & \verb|unsigned(n-1 downto 0)| \\ \hline
+\verb|sint<n>| & \verb|sc_int<n>| & \verb|signed(n-1 downto 0)| \\ \hline
+\verb|int<lo:hi>| & \verb|int| & \verb|integer range lo to hi| \\ \hline
+\end{tabular}
+\caption{\label{tab:int-targets}Translation of integer types}
+\end{center}
+\end{table}
+
+\medskip
+\step \textbf{Differences between simulation and generated code}. The following differences between
+the results given by the interpreter and by the generated code cannot be avoided~:
+\begin{itemize}
+\item values of type \verb|int| are represented on 63 bits by the interpreter, and on 32 bits in the
+  generated code. The behavior of a program whose \verb|int| values exceed the 32-bit range ($-2^{31}$
+  to $2^{31}-1$) is therefore undefined in the generated code. This also applies to the implicit
+  conversion of \verb|uint<n>| values with $n \geq 32$ and \verb|sint<n>| values with $n > 32$ to
+  \verb|int|;
+\item the range of the values of type \verb|int<lo:hi>| is checked by the interpreter and, at run time,
+  by the VHDL simulator, but not by the generated C and SystemC code;
+\item a division by zero stops the interpreter and the VHDL simulation with an error. Its behavior is
+  undefined in the generated C and SystemC code.
+\end{itemize}
 
 \medskip
 \step The operations on values of type \texttt{float} are : "\verb|+.|", "\verb|-.|", "\verb|*.|" and
