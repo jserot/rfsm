@@ -1,4 +1,4 @@
-# 2.4.0 (unreleased)
+# 2.4.0 (Dec 6, 2026)
 
 * Specification of the integer types (user manual, section "Types") : `int` (signed, unsized), `uint<n>`
   (unsigned, modulo 2^n, formerly `int<n>`), `sint<n>` (signed, two's complement, modulo 2^n) and
