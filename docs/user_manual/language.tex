@@ -1058,7 +1058,10 @@ used (the \verb|-vhdl_numeric_std| option of previous versions has been removed)
 generated VHDL code, the operator \verb|%| is translated as \verb|rem| (which, like the C operator, gives
 a result with the sign of the dividend) and the conversions performed by the \verb|::| operator, as well
 as the products of \verb|uint<n>| and \verb|sint<n>| values, use functions of the \verb|rfsm| support
-package which implement the truncation described above.
+package which implement the truncation described above. In the generated SystemC code, the result of
+each operation on \verb|uint<n>| (resp. \verb|sint<n>|) values is explicitly converted to
+\verb|sc_uint<n>| (resp. \verb|sc_int<n>|), because SystemC computes intermediate results on 64 bits
+and only truncates them when they are assigned.
 
 \begin{table}[h]
 \begin{center}

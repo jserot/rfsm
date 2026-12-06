@@ -22,6 +22,9 @@
   the products of `sint<n>` values truncate as in the interpreter ; implicit conversions to `int` give
   `to_integer` ; bit extraction from a `sint<n>` and with non-constant bounds ; unary minus on `uint<n>`
 * Fixed : a conversion (`::`) applied to the result of another conversion was lost in the generated code
+* SystemC backend : the result of each operation on `uint<n>` (resp. `sint<n>`) values is brought back to `n` bits
+  (as in the interpreter) ; comparisons between `uint<n>`/`sint<n>` and `int` values (or negative constants) are
+  performed on signed values ; bit extraction and assignment on `sint<n>` values and with non-constant bounds
 
 # 2.3.2 (Dec 5, 2026)
 

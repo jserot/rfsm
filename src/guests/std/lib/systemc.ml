@@ -70,6 +70,20 @@ let pp_op fmt op =
 
 let pp_ident = Rfsm.Ident.pp 
 
+let is_sized_int ty = match Value.int_kind_of_type ty with Value.Unsigned _ | Value.Signed _ -> true | _ -> false
+
+let pp_wrap ty pp fmt x = 
+  (* SystemC computes the intermediate results of the operations on [sc_uint<n>] (resp. [sc_int<n>]) values on 64 bits
+     and brings them back to [n] bits only when they are assigned. To get the same results as the interpreter,
+     the result of each operation of type [uint<n>] (resp. [sint<n>]) is therefore explicitly brought back
+     to [n] bits *)
+  match Value.int_kind_of_type ty with
+  | Value.Unsigned n -> fprintf fmt "sc_uint<%d>(%a)" n pp x
+  | Value.Signed n -> fprintf fmt "sc_int<%d>(%a)" n pp x
+  | _ -> pp fmt x
+
+let is_comparison op = List.mem op.Rfsm.Ident.id ["="; "!="; "<"; ">"; "<="; ">="]
+
 let pp_expr fmt e = 
   let rec pp level fmt e = match e.Syntax.Annot.desc, e.Syntax.Annot.typ with
   | Syntax.EVar v, _ -> fprintf fmt "%a" pp_access v
@@ -77,13 +91,22 @@ let pp_expr fmt e =
   | Syntax.EBool b, _ -> fprintf fmt "%b" b
   | Syntax.EFloat f, _ -> fprintf fmt float_print_format f
   | Syntax.EChar c, _ -> fprintf fmt "'%c'" c
-  | Syntax.EFapp (op,[e]), _ when List.mem op.Rfsm.Ident.id ["~-";"~-."]-> fprintf fmt "-%a" (pp (level+1)) e
+  | Syntax.EFapp (op,[e']), ty when List.mem op.Rfsm.Ident.id ["~-";"~-."]->
+     pp_wrap ty (fun fmt e' -> fprintf fmt "-%a" (pp (level+1)) e') fmt e'
   | Syntax.EFapp (f,es), _ -> fprintf fmt "%a(%a)" pp_ident f (Rfsm.Ext.List.pp_h ~sep:"," (pp level)) es
+  | Syntax.EBinop (op,e1,e2), _ when is_comparison op ->
+     fprintf fmt "%s%a%a%a%s" (paren level "(") (pp_comparand level e2) e1 pp_op op (pp_comparand level e1) e2 (paren level ")")
+  | Syntax.EBinop (op,e1,e2), ty when is_sized_int ty ->
+     pp_wrap ty (fun fmt () -> fprintf fmt "%a%a%a" (pp (level+1)) e1 pp_op op (pp (level+1)) e2) fmt ()
   | Syntax.EBinop (op,e1,e2), _ ->
        fprintf fmt "%s%a%a%a%s" (paren level "(") (pp (level+1)) e1 pp_op op (pp (level+1)) e2 (paren level ")")
   | Syntax.ECon0 c, Types.TyConstr (t,_,_) -> fprintf fmt "%s::%a" t pp_ident c
+  | Syntax.EIndexed (a,i), ty when Value.int_kind_of_type ty = Value.Unsigned 1 ->
+     (* Bit extraction (or access to an array of [uint<1>]) : a bit reference must be explicitly converted *)
+     fprintf fmt "sc_uint<1>((sc_dt::uint64)(%a[%a]))" pp_access a (pp level) i
   | Syntax.EIndexed (a,i), _ -> fprintf fmt "%a[%a]" pp_access a (pp level) i
-  | Syntax.ERanged (a,hi,lo), _ -> fprintf fmt "%a.range(%a,%a)" pp_access a (pp level) hi (pp level) lo
+  | Syntax.ERanged (a,hi,lo), ty ->
+     pp_wrap ty (fun fmt () -> fprintf fmt "%a.range(%a,%a).to_uint64()" pp_access a (pp level) hi (pp level) lo) fmt ()
   | Syntax.EArrExt vs, _ -> fprintf fmt "{%a}" (Rfsm.Ext.List.pp_h ~sep:"," (pp level)) vs
   | Syntax.ECond (e1,e2,e3), _ -> fprintf fmt "%a?%a:%a" (pp (level+1)) e1 (pp (level+1)) e2 (pp (level+1)) e3
   | Syntax.ECast (e,t), _ -> fprintf fmt "((%a)(%a))" pp_type_expr t (pp level) e
@@ -92,6 +115,16 @@ let pp_expr fmt e =
   | Syntax.ERecord (r,f), _ -> fprintf fmt "%a.repr.%s" pp_access r f 
   | _, _ -> raise (Unsupported_expr e)
   and pp_rfield_value level fmt (_,v) = fprintf fmt "%a" (pp level) v 
+  and pp_comparand level e' fmt e =
+    (* Printing operand [e] of a comparison whose other operand is [e']. A value of type [uint<n>] or [sint<n>]
+       compared to an [int] (or a negative constant) is converted to a 64-bit signed integer, so that the comparison is
+       performed on signed values, as in the interpreter *)
+    let other_is_int = match e'.Syntax.Annot.desc with
+      | Syntax.EInt n -> n < 0 (* Non-negative constants are correctly compared to unsigned values *)
+      | _ -> Value.is_int_type e'.Syntax.Annot.typ && not (is_sized_int e'.Syntax.Annot.typ) in
+    if is_sized_int e.Syntax.Annot.typ && other_is_int
+    then fprintf fmt "(sc_dt::int64)(%a)" (pp level) e
+    else pp (level+1) fmt e
   and pp_access fmt id =
     let open Rfsm.Ident in
     match id.scope with
@@ -107,6 +140,13 @@ let rec pp_lval_desc fmt l =
   | Syntax.LvalRange (a,hi,lo) -> Format.fprintf fmt "%a.range(%a,%a)" pp_ident a pp_expr hi pp_expr lo
   | Syntax.LvalRField (r,f) -> Format.fprintf fmt "%a.repr.%s" pp_ident r f
 and pp_lval fmt l = pp_lval_desc fmt l.Rfsm.Annot.desc
+
+let pp_assign_rhs fmt (ty_base,l,e) =
+  (* Printing expression [e] when assigned to [l], [ty_base] being the type of the variable designated by [l] *)
+  match l.Rfsm.Annot.desc, is_sized_int ty_base with
+  | Syntax.LvalIndex _, true -> fprintf fmt "(bool)((sc_dt::uint64)(%a) & 1)" pp_expr e (* Bit assignment *)
+  | Syntax.LvalRange _, true -> fprintf fmt "(sc_dt::uint64)(%a)" pp_expr e (* Bit range assignment *)
+  | _, _ -> pp_expr fmt e
 
 let pp_value fmt v = 
   let open Format in

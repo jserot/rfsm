@@ -392,6 +392,12 @@ module type SYSTEMC = sig
   val pp_lval: Format.formatter -> Syntax.lval -> unit
   (** [pp_lval fmt l] should print, on formatter [fmt], the SystemC representation of {e l-value} [l]. *)
 
+  val pp_assign_rhs: Format.formatter -> Syntax.Types.typ * Syntax.lval * Syntax.expr -> unit
+  (** [pp_assign_rhs fmt (t,l,e)] should print, on formatter [fmt], the SystemC expression corresponding to expression
+      [e] when assigned to {e l-value} [l], [t] being the type of the variable designated by [l]. This allows the
+      insertion of type conversions. A guest which does not need such conversions can simply print [e] using
+      [pp_expr]. *)
+
   val pp_value: Format.formatter -> value -> unit
   (** [pp_value fmt v] should print, on formatter [fmt], the SystemC value corresponding to value [v]. *)
 

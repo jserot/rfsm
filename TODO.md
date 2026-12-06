@@ -6,6 +6,8 @@ COMPILER
   `int<lo:hi>` values (only the VCD traces truncate them to the declared width), whereas the VHDL backend wraps them
   with `-vhdl_numeric_std` (`unsigned`) and does not without (`integer`). Make simulation and VHDL code consistent
   (and translate `int<lo:hi>` as `integer range lo to hi` in VHDL declarations, currently printed as `integer`)
+- update (or remove) the other guests (`src/guests/others` : core, mini, simple, szdints, szvars), which do not
+  build anymore (missing `mk_basic_type_expr`, and `type_check_assign`, `conv_value` and `pp_assign_rhs` added in 2.4.0)
 - support for synchronous actions (allow `examples/full/single/pgcd:sim` for ex.)
 - allow shared signals with multiple writers in VHDL
 - allow arrays as parameters (ex: `fsm model fir <c: int array[3],...)`)

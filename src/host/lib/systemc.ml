@@ -87,7 +87,10 @@ struct
       | Syntax.Emit id -> fprintf fmt "notify_ev(%a,\"%a\")" Ident.pp id Ident.pp id
       | Syntax.Assign (lval, expr) ->
          let id = G.Syntax.lval_base_name lval in
-         let pp_expr = G.pp_expr in
+         let ty_base =
+           try List.assoc id (m.c_vars @ m.c_outps @ m.c_inouts)
+           with Not_found -> Misc.fatal_error "Systemc.pp_action" in
+         let pp_expr fmt expr = G.pp_assign_rhs fmt (ty_base.Annot.typ, lval, expr) in
          let pp_lval = G.pp_lval in
          if G.Syntax.is_simple_lval lval then
            begin
