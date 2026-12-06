@@ -4,7 +4,7 @@
 fsm model count<n: int> (
   in h: event,
   in start: bool,
-  in x: int<n>,
+  in x: uint<n>,
  out r: int,
  out rdy: bool)
 {
@@ -12,7 +12,7 @@ fsm model count<n: int> (
     Idle where rdy=1,
     Count where rdy=0;
   vars: i: int  ,
-        z: int<n>,
+        z: uint<n>,
         cnt: int;
   trans:
   | Idle -> Count on h when start=1 with z:=x, cnt:=0, i:=0
@@ -25,8 +25,8 @@ fsm model count<n: int> (
 
 input h : event = periodic(10, 10, 140)
 input start: bool = value_changes(0:0, 15:1, 35:0)
-input x8: int<8> = value_changes(20:85)
-input x4: int<4> = value_changes(20:14)
+input x8: uint<8> = value_changes(20:85)
+input x4: uint<4> = value_changes(20:14)
 output r4, r8: int
 output rdy4, rdy8: bool
 

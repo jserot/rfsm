@@ -1,15 +1,15 @@
--- int<n> : cast to a smaller size (a=300 on 16 bits, o:=a::int<8>)
-fsm model C(in h: event, out o: int<8>)
+-- uint<n> : cast to a smaller size (a=300 on 16 bits, o:=a::uint<8>)
+fsm model C(in h: event, out o: uint<8>)
 {
   states: S;
-  vars: a: int<16>;
+  vars: a: uint<16>;
   trans:
-  | S -> S on h with o:=a::int<8>, a:=a+1;
+  | S -> S on h with o:=a::uint<8>, a:=a+1;
   itrans:
   | -> S with a:=300;
 }
 
 input H: event = periodic (10,10,110)
-output O: int<8>
+output O: uint<8>
 
 fsm c = C(H,O)

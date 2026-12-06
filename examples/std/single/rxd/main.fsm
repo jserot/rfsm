@@ -12,7 +12,7 @@ input sin:bit = value_changes( -- 0x45,P=1
   425:0, -- P
   465:1, -- STOP
   505:1)
-output dout: int<8>
+output dout: uint<8>
 output err: bit
 
 fsm r = Rxd<4>(clk,sin,dout,err)

@@ -1,16 +1,16 @@
--- int<n> : input stimulus out of the declared size (n: int<3> = 9)
-fsm model C(in h: event, in n: int<3>, out o: int<8>)
+-- uint<n> : input stimulus out of the declared size (n: uint<3> = 9)
+fsm model C(in h: event, in n: uint<3>, out o: uint<8>)
 {
   states: S;
-  vars: c: int<8>;
+  vars: c: uint<8>;
   trans:
-  | S -> S on h with o:=n::int<8>;
+  | S -> S on h with o:=n::uint<8>;
   itrans:
   | -> S with c:=0;
 }
 
 input H: event = periodic (10,10,110)
-input N: int<3> = value_changes(0:9)
-output O: int<8>
+input N: uint<3> = value_changes(0:9)
+output O: uint<8>
 
 fsm c = C(H,N,O)

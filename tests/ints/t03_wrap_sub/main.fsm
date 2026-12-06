@@ -1,8 +1,8 @@
--- int<n> : underflow (4-bit counter decremented from 2)
-fsm model C(in h: event, out o: int<4>)
+-- uint<n> : underflow (4-bit counter decremented from 2)
+fsm model C(in h: event, out o: uint<4>)
 {
   states: S;
-  vars: c: int<4>;
+  vars: c: uint<4>;
   trans:
   | S -> S on h with c:=c-1, o:=c;
   itrans:
@@ -10,6 +10,6 @@ fsm model C(in h: event, out o: int<4>)
 }
 
 input H: event = periodic (10,10,110)
-output O: int<4>
+output O: uint<4>
 
 fsm c = C(H,O)

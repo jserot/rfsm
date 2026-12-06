@@ -25,6 +25,7 @@
 * SystemC backend : the result of each operation on `uint<n>` (resp. `sint<n>`) values is brought back to `n` bits
   (as in the interpreter) ; comparisons between `uint<n>`/`sint<n>` and `int` values (or negative constants) are
   performed on signed values ; bit extraction and assignment on `sint<n>` values and with non-constant bounds
+* Examples : `int<n>` replaced by `uint<n>` ; tests of the semantics of integers in `tests/ints` (see `INVENTORY.md`)
 
 # 2.3.2 (Dec 5, 2026)
 
