@@ -167,7 +167,9 @@ let rec type_expression env e =
           (* Comparison between an [int] and an integer of another kind : the latter is implicitly converted *)
           Types.type_bool ()
        | _ -> 
-          type_application ~loc:e.Annot.loc env ty_fn ty_args
+          let ty = type_application ~loc:e.Annot.loc env ty_fn ty_args in
+          if is_bit_op op then check_bit_op_type ~loc:e.Annot.loc ~what:("operator " ^ op.Rfsm.Ident.id) ty;
+          ty
        end
     | Syntax.ECon0 c -> lookup_ctor ~loc:e.Annot.loc c env
     | Syntax.EIndexed (a,i) ->
@@ -222,6 +224,37 @@ let rec type_expression env e =
 
 and is_comparison op = List.mem op.Rfsm.Ident.id ["="; "!="; "<"; ">"; "<="; ">="]
 
+and is_bit_op op = List.mem op.Rfsm.Ident.id [">>"; "<<"; "&"; "|"; "^"]
+
+and check_bit_op_type ~loc ~what ty =
+  (* Bit level operations (shifts, bitwise logical operations and bit extraction) are only allowed on [uint<n>]
+     and [sint<n>] values. The case of a size variable corresponds to operations on integer constants only *)
+  match Types.real_type ty with
+  | TyConstr ("int",[],sz) ->
+     begin match Types.real_size sz with
+     | SzNone | SzVal2 _ -> 
+        raise (Illegal_expr (loc, Rfsm.Ext.Format.to_string 
+          (fun fmt () -> Format.fprintf fmt "%s applied to a value of type %a ; bit level operations are only allowed on uint<n> and sint<n> values (a conversion with \"::\" may be needed)" what (Types.pp_typ ~abbrev:false) ty) ()))
+     | _ -> ()
+     end
+  | _ -> ()
+
+and check_bit_bounds ~loc ty i1 i2 =
+  (* When the bounds [hi=i1] and [lo=i2] of a bit range extraction are constant, check that 0 <= lo <= hi <= n-1,
+     where [n] is the size of the extracted value (if known). Non-constant bounds are checked by the interpreter *)
+  match i1.Annot.desc, i2.Annot.desc with
+  | Syntax.EInt hi, Syntax.EInt lo ->
+     let n = match Types.real_type ty with
+       | TyConstr (_, _, (SzVal1 (SzConst n) | SzSigned (SzConst n))) -> Some n
+       | _ -> None in
+     let ok = 0 <= lo && lo <= hi && (match n with Some n -> hi <= n-1 | None -> true) in
+     if not ok then
+       raise (Illegal_expr (loc, Rfsm.Ext.Format.to_string 
+         (fun fmt () ->
+           if i1 == i2 then Format.fprintf fmt "invalid bit index [%d] for a value of type %a" hi (Types.pp_typ ~abbrev:false) ty
+           else Format.fprintf fmt "invalid bit range [%d:%d] for a value of type %a" hi lo (Types.pp_typ ~abbrev:false) ty) ()))
+  | _, _ -> ()
+
 and is_int_conversion t1 t2 = 
   (* [true] iff one of [t1] and [t2] is [int] and the other one an integer of another kind ([uint<n>], [sint<n>] or
      [int<lo:hi>]). The latter can then be implicitly converted to [int] *)
@@ -242,7 +275,10 @@ and type_indexed_expr ~loc env a i =
   let ty_i = type_expression env i in
   Types.unify ~loc:i.Annot.loc ty_i (Types.type_any_int ());
   match lookup_var ~loc a env with
-  | TyConstr ("int", _, _) -> Types.type_sized_int (SzVal1 (SzConst 1))
+  | TyConstr ("int", _, _) as ty -> 
+     check_bit_op_type ~loc ~what:"bit extraction" ty;
+     check_bit_bounds ~loc ty i i;
+     Types.type_sized_int (SzVal1 (SzConst 1))
   | TyConstr ("array", [t'], _) -> t'
   | _ -> raise (Illegal_expr (loc, "only int's and array's can be indexed"))
 
@@ -252,11 +288,16 @@ and type_ranged_expr ~loc env a i1 i2 =
   Types.unify ~loc:i1.Annot.loc ty_i1 (Types.type_any_int ());
   Types.unify ~loc:i2.Annot.loc ty_i2 (Types.type_any_int ());
   match lookup_var ~loc a env with
-  | TyConstr("int",_,_) ->
+  | TyConstr("int",_,_) as ty ->
+     check_bit_op_type ~loc ~what:"bit range extraction" ty;
+     check_bit_bounds ~loc ty i1 i2;
      let sz = 
-       begin match i1.Annot.desc, i2.Annot.desc with 
-      | Syntax.EInt hi, Syntax.EInt lo -> Types.SzVal1 (SzConst (hi-lo+1)) (* The result size can here be statially determined ... *)
-      | _, _ -> Types.new_size_var () (* ... but we cannot do more in the general case *)
+       begin match i1.Annot.desc, i2.Annot.desc, Types.real_type ty with 
+      | Syntax.EInt hi, Syntax.EInt lo, _ -> 
+         Types.SzVal1 (SzConst (hi-lo+1)) (* The result size can here be statically determined ... *)
+      | _, _, TyConstr (_, _, (SzVal1 v | SzSigned v)) -> 
+         Types.SzVal1 v (* ... otherwise, it is the size of the extracted value *)
+      | _, _, _ -> Rfsm.Misc.fatal_error "Guest.Typing.type_ranged_expr"
        end  in
      Types.type_sized_int sz 
   | ty -> raise (Types.Type_conflict (loc, ty, Types.type_unsized_int ()))

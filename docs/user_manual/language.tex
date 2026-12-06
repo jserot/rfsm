@@ -1044,8 +1044,10 @@ Operator & Operation & Allowed on \\ \hline
 If \verb|m| has type \verb|uint<n>| or \verb|sint<n>|, and \verb|hi| (resp. \verb|lo|) is an integer
 expression, then \verb|m[hi:lo]| designates the (unsigned) value represented by the bits
 \verb|hi|...\verb|lo| of \verb|m|, with $0 \leq \verb|lo| \leq \verb|hi| \leq n-1$ (this is checked
-by the interpreter). Bit ranges can be both read (ex: \verb|x:=y[6:2]|) or written (ex:
-\verb|x[7:4]:=0|). The syntax \verb|m[i]| is equivalent to \verb|m[i:i]|. Note that the logical
+by the compiler when \verb|hi| and \verb|lo| are constants, and by the interpreter otherwise). The type of
+\verb|m[hi:lo]| is \verb|uint<hi-lo+1>| when \verb|hi| and \verb|lo| are constants, and \verb|uint<n>|
+otherwise. Bit ranges can be both read (ex: \verb|x:=y[6:2]|) or written (ex:
+\verb|x[7:4]:=0|). The syntax \verb|m[i]| is equivalent to \verb|m[i:i]| and has type \verb|uint<1>|. Note that the logical
 ``or'' operator is denoted ``\verb+||+'' because the single ``\verb+|+'' is already used in the
 syntax.
 

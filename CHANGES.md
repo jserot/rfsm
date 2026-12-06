@@ -7,6 +7,9 @@
   `uint<n>` (with a warning). The bounds of `int<lo:hi>` can be negative. `int` (without size) is now a type of
   its own : a value of another integer type is implicitly converted to `int` when assigned to an `int` variable or
   output, or compared to an `int` value (an explicit conversion is required elsewhere)
+* Bit level operations (shifts, bitwise logical operations, bit extraction) are refused at typing on `int` and
+  `int<lo:hi>` values. `m[hi:lo]` has type `uint<hi-lo+1>` when the bounds are constant (they are then checked at
+  compile time) and `uint<n>` otherwise, if `m` has type `uint<n>` or `sint<n>`
 
 # 2.3.2 (Dec 5, 2026)
 
