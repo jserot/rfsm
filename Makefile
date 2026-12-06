@@ -21,7 +21,7 @@ std_guest:
 OTHER_GUESTS := core mini simple szdints szvars
 
 other_guests:
-	$(foreach guest,$(OTHER_GUESTS),make -C $(guest);)
+	$(foreach guest,$(OTHER_GUESTS),make -C src/guests/others/$(guest);)
 
 install:
 	dune build @install

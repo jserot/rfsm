@@ -1,6 +1,6 @@
 all:
 	dune build ./lib/simple.cma
-	dune build ./bin/rfsmc.bc
+	dune build ./bin/rfsmc.exe
 
 clean:
 	(cd lib; make clean)

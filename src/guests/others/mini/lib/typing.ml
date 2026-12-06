@@ -53,3 +53,5 @@ let type_check ~loc ty ty' =
   | TyEvent, TyEvent -> ()
   | _, _ -> raise (Type_conflict(loc,ty,ty'))
   
+
+let type_check_assign ~loc ty ty' = type_check ~loc ty ty' (* No implicit type conversion in this language *)

@@ -40,3 +40,4 @@ let pp_value fmt (v,_) =
   | Value.Val_bool v -> pp_bool fmt v 
   | _ -> raise (Unsupported_value v)
 
+let pp_assign_rhs fmt (_,_,e) = pp_expr fmt e (* No implicit type conversion in this language *)

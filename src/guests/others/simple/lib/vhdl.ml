@@ -208,3 +208,5 @@ let allowed_shared_type ty =
     | Types.TyConstr ("char",[])
     | Types.TyRecord _ -> true
     | _ -> false
+
+let pp_assign_rhs fmt (_,_,e) = pp_expr fmt e (* No implicit type conversion in this language *)

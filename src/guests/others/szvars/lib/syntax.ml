@@ -53,6 +53,12 @@ and pp_size c fmt sz =
   | [] -> ()
   | _ -> Format.fprintf fmt "<%a>" (Rfsm.Ext.List.pp_h ~sep:"," Format.pp_print_int) sz
 
+exception Illegal_type of string
+
+let mk_basic_type_expr c = match c with
+  | "int" | "bool" | "event" | "float" | "char" -> mk ~loc:(Lexing.dummy_pos,Lexing.dummy_pos) (TeConstr (mk_global_ident c, [], []))
+  | _ -> raise (Illegal_type c)
+
 (** Type declarations *)
                 
 type type_decl_desc =

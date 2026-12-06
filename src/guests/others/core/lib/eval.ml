@@ -56,3 +56,5 @@ let eval_bool env e =
 
 let pp_env fmt env = 
   Format.fprintf fmt "%a\n" (Env.pp ~sep:"=" Value.pp) env
+
+let conv_value _ v = v (* No implicit type conversion in this language *)

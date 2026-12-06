@@ -170,3 +170,5 @@ let upd_env lval v env =
      end
     in
     env'
+
+let conv_value _ v = v (* No implicit type conversion in this language *)

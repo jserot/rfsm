@@ -15,6 +15,11 @@ module Compiler =
   Rfsm.Compiler.Make
     (L)
     (Lexer)
-    (struct include Parser type program = L.Syntax.program end)
+    (struct
+      include Parser
+      type program = L.Syntax.program
+      type fragment_obj = L.Syntax.fragment_obj
+      type type_expr = L.Syntax.type_expr
+    end)
            
 let _ = Printexc.print Compiler.main ()

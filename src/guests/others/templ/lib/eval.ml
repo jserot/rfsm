@@ -17,3 +17,5 @@ let rec eval_expr env e = (* TO BE WRITTEN *)
 let eval_bool env e = (* TO BE WRITTEN *)
 
 let pp_env fmt env = (* TO BE WRITTEN *)
+
+let conv_value l v = v (* To be modified if the language supports implicit type conversions on assignments *)

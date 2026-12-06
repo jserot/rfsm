@@ -44,3 +44,5 @@ let pp_type_fns_impl fmt td =  (* TO BE FILLED *)
 
 let pp_value fmt (v,_) =  (* TO BE FILLED *)
 
+let pp_assign_rhs fmt (ty,l,e) = pp_expr fmt e
+  (* To be modified if the language supports implicit type conversions on assignments *)

@@ -25,6 +25,12 @@ and pp_type_expr fmt te =
 
 (* Type declarations *)
                 
+exception Illegal_type of string
+
+let mk_basic_type_expr c = match c with
+  | "bool" | "event" -> mk ~loc:(Lexing.dummy_pos,Lexing.dummy_pos) (TeConstr c)
+  | _ -> raise (Illegal_type c)
+
 type type_decl_desc = unit (* No type declaration in this guest language *)
 and type_decl = (type_decl_desc,Types.typ) Annot.t
 

@@ -81,3 +81,5 @@ let pp_value fmt (v,_) =
  pp_v fmt v
 
 let allowed_shared_type ty = true
+
+let pp_assign_rhs fmt (_,_,e) = pp_expr fmt e (* No implicit type conversion in this language *)

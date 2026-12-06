@@ -176,3 +176,4 @@ let rec pp_type_impl_desc fmt td =
     | _ -> ()
 and pp_type_impl fmt td = Format.fprintf fmt "%a@." pp_type_impl_desc td.Syntax.Annot.desc
 
+let pp_assign_rhs fmt (_,_,e) = pp_expr fmt e (* No implicit type conversion in this language *)

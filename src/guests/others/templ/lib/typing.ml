@@ -24,4 +24,9 @@ let rec type_expression env e = (* TO BE FILLED *)
 
 let type_lval env l = (* TO BE FILLED *)
 
+exception Type_conflict of Rfsm.Location.t * Types.typ * Types.typ (* Can be defined as [Types.Type_conflict] *)
+
 let type_check ~loc ty ty' =  (* TO BE FILLED. Hint: should probably call sth like [Types.unify ~loc ty ty'] *)
+
+let type_check_assign ~loc ty ty' = type_check ~loc ty ty'
+  (* To be modified if the language supports implicit type conversions on assignments *)

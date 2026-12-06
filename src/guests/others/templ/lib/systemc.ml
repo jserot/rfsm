@@ -29,3 +29,5 @@ let pp_type_decl fmt td = (* TO BE FILLED *)
 
 and pp_type_impl fmt td = (* TO BE FILLED *)
 
+let pp_assign_rhs fmt (ty,l,e) = pp_expr fmt e
+  (* To be modified if the language supports implicit type conversions on assignments *)

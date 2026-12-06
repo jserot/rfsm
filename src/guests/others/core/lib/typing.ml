@@ -99,4 +99,8 @@ let type_lval env l =
   l.Annot.typ <- ty;
   ty
 
+exception Type_conflict = Types.Type_conflict (* Raised by [Types.unify] *)
+
 let type_check ~loc ty ty' = Types.unify ~loc ty ty'
+
+let type_check_assign ~loc ty ty' = type_check ~loc ty ty' (* No implicit type conversion in this language *)

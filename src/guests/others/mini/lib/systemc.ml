@@ -32,3 +32,4 @@ let pp_type_decl fmt td = () (* No type declarations for this guest language *)
 
 and pp_type_impl fmt td = () (* No type declarations for this guest language *)
 
+let pp_assign_rhs fmt (_,_,e) = pp_expr fmt e (* No implicit type conversion in this language *)

@@ -21,6 +21,11 @@ let rec pp_type_expr_desc fmt te = (* TO BE FILLED *)
 and pp_type_expr fmt te = 
   Format.fprintf fmt "%a" pp_type_expr_desc te.Annot.desc 
 
+exception Illegal_type of string
+
+let mk_basic_type_expr c = (* TO BE FILLED. Should return the type expression denoting the basic type named [c]
+                              ("int", "bool", "event", ...), or raise [Illegal_type c] if the language has no such type *)
+
 (* Type declarations *)
                 
 type type_decl_desc =  (* TO BE FILLED *)
@@ -64,13 +69,13 @@ and pp_qual_lval fmt l = pp_lval_desc ~pp_ident:Rfsm.Ident.pp_qual fmt l.Annot.d
 
 (* Substitutions *)
               
-let rec subst_id phi e = (* TO BE FILLED. Hint: use [Rfsm.Subst.apply] *)
+let rec subst_expr phi e = (* TO BE FILLED. Substitution of identifiers. Hint: use [Rfsm.Subst.apply] *)
 
-let subst_lval phi l =  (* TO BE FILLED. Hint: use [Rfsm.Subst.apply] *)
+let subst_lval phi l =  (* TO BE FILLED. Substitution of identifiers. Hint: use [Rfsm.Subst.apply] *)
 
-let subst_expr phi e = (* TO BE FILLED *)
+let subst_param_expr phi e = (* TO BE FILLED. Substitution of parameters by expressions *)
 
-let subst_type_expr phi te =  (* TO BE FILLED *)
+let subst_param_type_expr phi te =  (* TO BE FILLED. Substitution of parameters by expressions *)
 
 (* Pre-processing *)
 

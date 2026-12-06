@@ -49,6 +49,12 @@ let rec pp_type_expr_desc fmt te =
 and pp_type_expr fmt te = 
   Format.fprintf fmt "%a" pp_type_expr_desc te.Annot.desc 
 
+exception Illegal_type of string
+
+let mk_basic_type_expr c = match c with
+  | "int" | "bool" | "event" -> mk ~loc:(Lexing.dummy_pos,Lexing.dummy_pos) (TeConstr c)
+  | _ -> raise (Illegal_type c)
+
 (** Expressions *)
   
 type expr = (expr_desc,Types.typ) Annot.t

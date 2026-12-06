@@ -14,5 +14,5 @@ To use it
   - check that everything compiles by typing `make`
 5. go to `myguest` dir and type `make`
 
-The resulting compiler should be in `<root>/_default/src/guests/myguest/bin/rfsmc.{bc,exe}`. 
+The resulting compiler should be in `<root>/_build/default/src/guests/myguest/bin/rfsmc.exe`. 
 

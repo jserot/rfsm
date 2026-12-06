@@ -1,4 +1,4 @@
-SUBIDRS := simplel szdints szvars
+SUBDIRS := core mini simple szdints szvars
 
 all:
 	$(foreach dir,$(SUBDIRS),$(MAKE) -C $(dir);)

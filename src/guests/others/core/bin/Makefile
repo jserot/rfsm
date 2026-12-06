@@ -1,10 +1,10 @@
 all: byte 
 
 byte:
-	dune build rfsmc.bc
+	dune build rfsmc.exe
 
 test:
-	dune exec -- ./rfsmc.bc -dump_typed -dump_static -sim ./tests/gensig/main.fsm
+	dune exec -- ./rfsmc.exe -dump_typed -dump_static -sim ./tests/gensig/main.fsm
 
 clean:
 	dune clean
