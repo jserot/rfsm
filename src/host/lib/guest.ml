@@ -421,6 +421,12 @@ module type VHDL = sig
   val pp_lval: Format.formatter -> Syntax.lval -> unit
   (** [pp_lval fmt l] should print, on formatter [fmt], the VHDL representation of {e l-value} [l]. *)
 
+  val pp_assign_rhs: Format.formatter -> Syntax.Types.typ * Syntax.lval * Syntax.expr -> unit
+  (** [pp_assign_rhs fmt (t,l,e)] should print, on formatter [fmt], the VHDL expression corresponding to expression
+      [e] when assigned to {e l-value} [l], [t] being the type of the variable designated by [l] (for example, the
+      type of [x] when [l] is [x[i]]). This allows the insertion of type conversions. A guest which does not need
+      such conversions can simply print [e] using [pp_expr]. *)
+
   val pp_value: Format.formatter -> value * Vhdl_types.t -> unit
   (** [pp_value fmt (v,t)] should print, on formatter [fmt], the VHDL value corresponding to value [v], with type [t]. *)
 

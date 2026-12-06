@@ -1,0 +1,15 @@
+-- Unary minus on a uint<n>
+fsm model C(in h: event, out o: uint<4>)
+{
+  states: S;
+  vars: m: uint<4>;
+  trans:
+  | S -> S on h with m:=m+1, o:=-m;
+  itrans:
+  | -> S with m:=0;
+}
+
+input H: event = periodic (10,10,60)
+output O: uint<4>
+
+fsm c = C(H,O)

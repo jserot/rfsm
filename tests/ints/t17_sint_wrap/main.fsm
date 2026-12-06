@@ -1,0 +1,15 @@
+-- sint<n> : wrap-around in two's complement
+fsm model C(in h: event, out o: sint<4>)
+{
+  states: S;
+  vars: x: sint<4>;
+  trans:
+  | S -> S on h with x:=x+3, o:=x;
+  itrans:
+  | -> S with x:=0;
+}
+
+input H: event = periodic (10,10,110)
+output O: sint<4>
+
+fsm c = C(H,O)

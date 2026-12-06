@@ -35,6 +35,7 @@ package rfsm is
   function to_bool(e: std_logic_vector) return boolean;
   function to_char(e: integer) return character;
   function to_char(e: unsigned) return character;
+  function truncate(e: signed; s: natural) return signed;
   function conv_unsigned(e: unsigned; s: natural) return unsigned;
   function conv_unsigned(e: signed; s: natural) return unsigned;
   function conv_unsigned(e: boolean; s: natural) return unsigned;
@@ -152,7 +153,7 @@ package body rfsm is
   function mul (e1: signed; e2: signed) return signed is
         constant length: INTEGER := maximum(e1'length, e2'length);
     begin
-        return resize(e1*e2, length);
+        return truncate(e1*e2, length);
     end;
 
   function mul (e1: unsigned; e2: unsigned) return unsigned is
@@ -170,7 +171,7 @@ package body rfsm is
   function mul (e1: signed; e2: integer) return signed is
         constant length: INTEGER := e1'length;
     begin
-        return resize(e1*to_signed(e2,length), length);
+        return truncate(e1*to_signed(e2,length), length);
     end;
 
   function mul (e1: integer; e2: unsigned) return unsigned is
@@ -182,7 +183,7 @@ package body rfsm is
   function mul (e1: integer; e2: signed) return signed is
         constant length: INTEGER := e2'length;
     begin
-        return resize(to_signed(e1,length)*e2, length);
+        return truncate(to_signed(e1,length)*e2, length);
     end;
 
   function to_std_logic_vector(e: unsigned; s:natural) return std_logic_vector is
@@ -264,6 +265,14 @@ package body rfsm is
       return to_char(to_integer(e));
   end;
                                       
+  -- [truncate(e,s)] keeps the [s] lower order bits of [e] if [s] is less than the size of [e], and extends
+  -- the sign of [e] otherwise (unlike [resize], which keeps the sign bit when reducing the size)
+  function truncate(e: signed; s: natural) return signed is
+    variable r: signed(e'length-1 downto 0) := e;
+  begin
+    if s >= e'length then return resize(e, s); else return r(s-1 downto 0); end if;
+  end;
+
   function conv_unsigned(e: unsigned; s: natural) return unsigned is
   begin
     return resize(e, s);
@@ -271,7 +280,7 @@ package body rfsm is
   
   function conv_unsigned(e: signed; s: natural) return unsigned is
   begin
-    return resize(unsigned(e), s);
+    return unsigned(truncate(e, s));
   end;
   
   function conv_unsigned(e: boolean; s: natural) return unsigned is
@@ -281,7 +290,7 @@ package body rfsm is
   
   function conv_unsigned(e: integer; s: natural) return unsigned is
   begin
-    return to_unsigned(e,s);
+    return unsigned(truncate(to_signed(e,32),s));
   end;
 
   function conv_unsigned(e: character; s: natural) return unsigned is
@@ -291,12 +300,12 @@ package body rfsm is
   
   function conv_signed(e: signed; s: natural) return signed is
   begin
-    return resize(e, s);
+    return truncate(e, s);
   end;
   
   function conv_signed(e: unsigned; s: natural) return signed is
   begin
-    return resize(signed('0' & e), s);
+    return truncate(signed('0' & e), s);
   end;
   
   function conv_signed(e: boolean; s: natural) return signed is
@@ -306,7 +315,7 @@ package body rfsm is
   
   function conv_signed(e: integer; s: natural) return signed is
   begin
-    return to_signed(e,s);
+    return truncate(to_signed(e,32),s);
   end;
 
   function to_integer(e: integer) return integer is

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Inventory of the semantics of integers : runs each test model (tNN_*/main.fsm) with the rfsm interpreter,
-# GHDL (VHDL code, with and without -vhdl_numeric_std) and SystemC, and prints the successive values of
+# GHDL (VHDL code) and SystemC, and prints the successive values of
 # the output O (or the error) for each target.
 # Usage: ./run.sh [tNN_xxx ...] (default: all the tests)
 # A test directory may contain a file "signed" (values printed as signed) and a file "expected" (comment).
@@ -38,10 +38,9 @@ for t in "${tests[@]}"; do
     printf "   %-14s %s ERROR: %s\n" sim "$(simvals)" "$(err out/sim/log)"
   fi
   # VHDL (GHDL)
-  for v in vhdl_nstd vhdl_int; do
-    o=""; [ $v = vhdl_nstd ] && o=-vhdl_numeric_std
+  for v in vhdl; do
     mkdir -p out/$v
-    if ! $RFSMC -vhdl $o -stop_time $STOP -vhdl_time_unit ns -main main -target_dir out/$v -lib $LIB main.fsm > out/$v/log 2>&1; then
+    if ! $RFSMC -vhdl -stop_time $STOP -vhdl_time_unit ns -main main -target_dir out/$v -lib $LIB main.fsm > out/$v/log 2>&1; then
       printf "   %-14s NO CODE: %s\n" $v "$(err out/$v/log)"; continue
     fi
     if (cd out/$v && make > build.log 2>&1); then

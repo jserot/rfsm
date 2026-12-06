@@ -1053,9 +1053,12 @@ syntax.
 
 \medskip
 \step \textbf{Translation to the target languages}. Table~\ref{tab:int-targets} gives the translation
-of the integer types in the generated SystemC and VHDL code. The \verb|-vhdl_numeric_std| option of
-previous versions has no effect anymore : the \verb|numeric_std| VHDL library is used whenever the
-program uses \verb|uint<n>| or \verb|sint<n>| values.
+of the integer types in the generated SystemC and VHDL code. The \verb|numeric_std| VHDL library is always
+used (the \verb|-vhdl_numeric_std| option of previous versions has been removed). In the
+generated VHDL code, the operator \verb|%| is translated as \verb|rem| (which, like the C operator, gives
+a result with the sign of the dividend) and the conversions performed by the \verb|::| operator, as well
+as the products of \verb|uint<n>| and \verb|sint<n>| values, use functions of the \verb|rfsm| support
+package which implement the truncation described above.
 
 \begin{table}[h]
 \begin{center}

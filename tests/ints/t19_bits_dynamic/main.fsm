@@ -1,0 +1,15 @@
+-- Bit extraction and assignment with non-constant bounds, on a sint<n>
+fsm model C(in h: event, out o: uint<8>)
+{
+  states: S;
+  vars: x: sint<8>, i: uint<4>;
+  trans:
+  | S -> S on h when i<8 with o:=x[i:0], x[i]:=1, i:=i+1;
+  itrans:
+  | -> S with x:=-128, i:=0;
+}
+
+input H: event = periodic (10,10,110)
+output O: uint<8>
+
+fsm c = C(H,O)

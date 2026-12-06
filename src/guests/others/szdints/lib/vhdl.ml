@@ -29,10 +29,10 @@ let rec vhdl_type_of t =
     | Types.TyConstr ("float",[],_) -> Real
     | Types.TyConstr ("char",[],_) -> Char
     | Types.TyConstr ("int",[],[sz]) ->
-       if cfg.vhdl_use_numeric_std then Unsigned sz
+       if true (* numeric_std is always used *) then Unsigned sz
        else Integer (Some (0, 1 lsl sz - 1))
     | Types.TyConstr ("int",[],[lo;hi]) ->
-       (* if cfg.vhdl_use_numeric_std then
+       (* if true (* numeric_std is always used *) then
         *   if lo < 0 then Signed (Rfsm.Bits.bit_size (max (-lo) hi)) else Unsigned (Rfsm.Bits.bit_size hi)
         * else *)
          Integer (Some (lo,hi))

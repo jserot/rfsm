@@ -1,0 +1,16 @@
+-- Implicit conversions to int (assignment, comparison)
+fsm model C(in h: event, out o: int)
+{
+  states: S;
+  vars: m: uint<4>, x: sint<4>, k: int;
+  trans:
+  | S -> S on h when x<k with m:=m+5, x:=x-3, k:=m, o:=k*100+x::int
+  | S -> S on h when x>=k with m:=m+5, x:=x-3, k:=m, o:=0-(k*100+x::int);
+  itrans:
+  | -> S with m:=0, x:=0, k:=0;
+}
+
+input H: event = periodic (10,10,110)
+output O: int
+
+fsm c = C(H,O)

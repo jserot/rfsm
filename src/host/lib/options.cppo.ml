@@ -86,7 +86,6 @@ let set_sc_double_float () = Systemc.cfg.Systemc.sc_double_float <- true
 let set_vhdl_time_unit u = Vhdl.cfg.Vhdl.vhdl_time_unit <- u
 let set_vhdl_ev_duration d = Vhdl.cfg.Vhdl.vhdl_ev_duration <- d
 let set_vhdl_rst_duration d = Vhdl.cfg.Vhdl.vhdl_reset_duration <- d
-let set_vhdl_use_numeric_std () = Vhdl_types.cfg.vhdl_use_numeric_std <- true
 let set_vhdl_bool_as_bool () = Vhdl_types.cfg.vhdl_bool_as_bool <- true
 let set_vhdl_trace () = Vhdl.cfg.Vhdl.vhdl_trace <- true
 let set_vhdl_dump_ghw () = Vhdl.cfg.Vhdl.vhdl_dump_format <- Vhdl.Ghw
@@ -111,7 +110,7 @@ let save_settings () =
            Systemc.cfg.sc_trace, Systemc.cfg.sc_double_float, Systemc.cfg.show_models in
   let vhdl = Vhdl.cfg.vhdl_act_semantics, Vhdl.cfg.vhdl_lib_dir, Vhdl.cfg.vhdl_stop_time, Vhdl.cfg.vhdl_time_unit,
              Vhdl.cfg.vhdl_ev_duration, Vhdl.cfg.vhdl_reset_duration, Vhdl.cfg.vhdl_trace, Vhdl.cfg.vhdl_dump_format in
-  let vhdl_types = Vhdl_types.cfg.vhdl_use_numeric_std, Vhdl_types.cfg.vhdl_bool_as_bool in
+  let vhdl_types = Vhdl_types.cfg.vhdl_bool_as_bool in
   let vcd = Vcd.cfg.default_int_size in
   fun () ->
     main_prefix := main_prefix0; target := target0; use_old_syntax := use_old_syntax0;
@@ -133,6 +132,5 @@ let save_settings () =
     Vhdl.cfg.vhdl_act_semantics <- a; Vhdl.cfg.vhdl_lib_dir <- d; Vhdl.cfg.vhdl_stop_time <- st;
     Vhdl.cfg.vhdl_time_unit <- u; Vhdl.cfg.vhdl_ev_duration <- ev; Vhdl.cfg.vhdl_reset_duration <- rst;
     Vhdl.cfg.vhdl_trace <- tr; Vhdl.cfg.vhdl_dump_format <- df;
-    let (n, b) = vhdl_types in
-    Vhdl_types.cfg.vhdl_use_numeric_std <- n; Vhdl_types.cfg.vhdl_bool_as_bool <- b;
+    Vhdl_types.cfg.vhdl_bool_as_bool <- vhdl_types;
     Vcd.cfg.default_int_size <- vcd

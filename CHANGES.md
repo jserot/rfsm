@@ -16,6 +16,12 @@
   checked ; input stimuli are converted to the type of the input ; a division by zero gives a located error
   message ; VCD traces give the true value of integers, on the width of their type ; unary minus could not be
   applied to a variable
+* VHDL backend : `uint<n>` and `sint<n>` are always translated as `unsigned` and `signed`, and `int<lo:hi>` as
+  `integer range lo to hi` (also for signals, variables and ports) ; the `numeric_std` library is always used and
+  the `-vhdl_numeric_std` option has been removed ; `%` is translated as `rem` ; the conversions (`::`) and
+  the products of `sint<n>` values truncate as in the interpreter ; implicit conversions to `int` give
+  `to_integer` ; bit extraction from a `sint<n>` and with non-constant bounds ; unary minus on `uint<n>`
+* Fixed : a conversion (`::`) applied to the result of another conversion was lost in the generated code
 
 # 2.3.2 (Dec 5, 2026)
 

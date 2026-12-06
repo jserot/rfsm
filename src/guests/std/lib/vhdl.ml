@@ -27,17 +27,9 @@ let rec vhdl_type_of t =
     | Types.TyConstr ("bool",[],_) -> if cfg.vhdl_bool_as_bool then Boolean else Std_logic
     | Types.TyConstr ("float",[],_) -> Real
     | Types.TyConstr ("char",[],_) -> Char
-    | Types.TyConstr ("int",[],SzVal1 (SzConst sz)) ->
-       if cfg.vhdl_use_numeric_std then Unsigned sz
-       else Integer (Some (0, 1 lsl sz - 1))
-    | Types.TyConstr ("int",[],SzSigned (SzConst sz)) ->
-       if cfg.vhdl_use_numeric_std then Signed sz
-       else Integer (Some (-(1 lsl (sz-1)), 1 lsl (sz-1) - 1))
-    | Types.TyConstr ("int",[],SzVal2 (SzConst lo, SzConst hi)) ->
-       (* if cfg.vhdl_use_numeric_std then
-        *   if lo < 0 then Signed (Rfsm.Bits.bit_size (max (-lo) hi)) else Unsigned (Rfsm.Bits.bit_size hi)
-        * else *)
-         Integer (Some (lo,hi))
+    | Types.TyConstr ("int",[],SzVal1 (SzConst sz)) -> Unsigned sz
+    | Types.TyConstr ("int",[],SzSigned (SzConst sz)) -> Signed sz
+    | Types.TyConstr ("int",[],SzVal2 (SzConst lo, SzConst hi)) -> Integer (Some (lo,hi))
     | TyConstr ("int",[],_) ->
        Integer None
     | TyConstr (c,[],_) -> Enum (c,[]) (* TO FIX - add ctors ? *)
@@ -51,7 +43,7 @@ let pp_op fmt op =
   (match op.Rfsm.Ident.id with
     "=" -> " = "
   | "!=" -> " /= "
-  | "%" -> " mod "
+  | "%" -> " rem " (* C semantics : the sign of the result is the one of the dividend *)
   | "+." -> "+" 
   | "-." -> "-" 
   | "*." -> "*" 
@@ -69,21 +61,29 @@ let rec pp_expr fmt e =
   let rec pp level fmt e = match e.Syntax.Annot.desc, vhdl_type_of e.Syntax.Annot.typ with
     | Syntax.EVar n, _ ->  pp_ident fmt n
     (* | Syntax.EInt n, Unsigned 1 -> fprintf fmt "'%d'" n *)
-    | Syntax.EInt n, Unsigned s -> fprintf fmt "to_unsigned(%d,%d)" n s
-    (* | Syntax.EInt n, Signed 1 -> fprintf fmt "'%d'" n *)
-    | Syntax.EInt n, Signed s -> fprintf fmt "to_signed(%d,%d)" n s
+    | Syntax.EInt n, Unsigned s ->
+       if n >= 0 && n < 1 lsl s then fprintf fmt "to_unsigned(%d,%d)" n s
+       else fprintf fmt "conv_unsigned(%d,%d)" n s (* Out of range : truncated *)
+    | Syntax.EInt n, Signed s ->
+       if n >= -(1 lsl (s-1)) && n < 1 lsl (s-1) then fprintf fmt "to_signed(%d,%d)" n s
+       else fprintf fmt "conv_signed(%d,%d)" n s (* Out of range : truncated *)
     | Syntax.EInt n, Boolean -> pp_bool fmt (n > 0)
     | Syntax.EInt n, Std_logic -> pp_bool fmt (n > 0)
     | Syntax.EInt n, _ -> fprintf fmt "%d" n
     | Syntax.EBool c, _ -> pp_bool fmt c
     | Syntax.EFloat c, _ -> pp_float fmt c
     | Syntax.EChar c, _ -> pp_char fmt c
+    | Syntax.EFapp (op,[e]), Unsigned _ when op.Rfsm.Ident.id = "~-" ->
+       fprintf fmt "(0 - %a)" (pp (level+1)) e (* No unary minus for [unsigned] in numeric_std *)
     | Syntax.EFapp (op,[e]), _ when List.mem op.Rfsm.Ident.id ["~-";"~-."]-> fprintf fmt "-%a" (pp (level+1)) e
     | Syntax.EFapp (f,es), _ -> fprintf fmt "%a(%a)" pp_ident f (Rfsm.Ext.List.pp_h ~sep:"," (pp level)) es
     | Syntax.EBinop (Rfsm.Ident.{id=">>";_},e1,e2), _ ->
        fprintf fmt "shift_right(%a,%a)" (pp (level+1)) e1 pp_int_expr e2
     | Syntax.EBinop (Rfsm.Ident.{id="<<";_},e1,e2), _ -> 
        fprintf fmt "shift_left(%a,%a)" (pp (level+1)) e1 pp_int_expr e2
+    | Syntax.EBinop (op,e1,e2), _ when is_comparison op -> 
+       fprintf fmt "%s%a%a%a%s"
+         (paren level "(") (pp_comparand level e2) e1 pp_op op (pp_comparand level e1) e2 (paren level ")")
     | Syntax.EBinop (op,e1,e2), _ -> 
        begin match op.Rfsm.Ident.id, vhdl_type_of e1.Rfsm.Annot.typ, vhdl_type_of e2.Rfsm.Annot.typ with
        | "*", Signed _, _
@@ -95,19 +95,38 @@ let rec pp_expr fmt e =
     | Syntax.ECon0 c, _ -> pp_enum fmt c
     | Syntax.EIndexed (a,i), Unsigned _
     | Syntax.EIndexed (a,i), Signed _ ->
-        fprintf fmt "%a(%a downto %a)" pp_ident a (pp level) i (pp level) i
+        fprintf fmt "unsigned(%a(%a downto %a))" pp_ident a pp_int_expr i pp_int_expr i
      (* This a hack to handle assignations of the form [r := v(i)] where [v] has type [Unsigned n]
         and [r] has type [Unsigned 1]. Translating this as [r := v(i) ] does not work because [v(i)]
          should have type [std_logic] in this case... *)
-    | Syntax.EIndexed (a,i), _ -> fprintf fmt "%a(%a)" pp_ident a (pp level) i
-    | Syntax.ERanged (a,hi,lo), _ -> fprintf fmt "%a(%a)" pp_ident a pp_range (hi,lo)
+    | Syntax.EIndexed (a,i), _ -> fprintf fmt "%a(%a)" pp_ident a pp_int_expr i
+    | Syntax.ERanged (a,hi,lo), Unsigned n when not (is_constant_range (hi,lo)) ->
+       (* With non-constant bounds, the extracted value has type [uint<n>] ([n] being the size of [a]) *)
+       fprintf fmt "resize(unsigned(%a(%a)),%d)" pp_ident a pp_range (hi,lo) n
+    | Syntax.ERanged (a,hi,lo), _ -> fprintf fmt "unsigned(%a(%a))" pp_ident a pp_range (hi,lo)
     | Syntax.ECond (e1,e2,e3), _ -> fprintf fmt "cond(%a,%a,%a)" (pp (level+1)) e1 (pp (level+1)) e2 (pp (level+1)) e3
     | Syntax.EArrExt vs, _ -> fprintf fmt "(%a)" (Rfsm.Ext.List.pp_h ~sep:"," (pp level)) vs
     | Syntax.ERecord (r,f), _ -> fprintf fmt "%a.%s" pp_ident r f 
     | Syntax.ERecordExt vs, _ -> fprintf fmt "(%a)" (Rfsm.Ext.List.pp_h ~sep:"," (pp level)) (List.map snd vs)
     | Syntax.ECast (e,te), _ -> pp_cast fmt (e,te)
+  and pp_comparand level e' fmt e =
+    (* Printing operand [e] of a comparison whose other operand is [e'] *)
+    match e.Syntax.Annot.desc, vhdl_type_of e.Syntax.Annot.typ, vhdl_type_of e'.Syntax.Annot.typ with
+    | Syntax.EInt n, (Unsigned _ | Signed _), _ ->
+       fprintf fmt "%d" n (* Compared as integers, without truncation, using numeric_std *)
+    | _, (Unsigned _ | Signed _), Integer _ ->
+       fprintf fmt "to_integer(%a)" (pp (level+1)) e (* Implicit conversion to [int] *)
+    | _, _, _ ->
+       pp (level+1) fmt e
   and paren level p = if level > 0 then p else "" in
   pp 0 fmt e
+
+and is_comparison op = List.mem op.Rfsm.Ident.id ["="; "!="; "<"; ">"; "<="; ">="]
+
+and is_constant_range (hi,lo) = 
+  match hi.Rfsm.Annot.desc, lo.Rfsm.Annot.desc with
+  | Syntax.EInt _, Syntax.EInt _ -> true
+  | _, _ -> false
 
 and pp_int_expr fmt e = match e.Rfsm.Annot.desc, vhdl_type_of e.Rfsm.Annot.typ with
     Syntax.EInt n, _ -> fprintf fmt "%d" n
@@ -134,14 +153,11 @@ and pp_range fmt (hi,lo) =
 and pp_cast fmt (e,te) = 
   let open Format in
   match vhdl_type_of e.Rfsm.Annot.typ, vhdl_type_of te.Rfsm.Annot.typ with
-  | Integer _, Unsigned n -> fprintf fmt "conv_unsigned(%a,%d)" pp_expr e n
-  | Signed n, Unsigned n' when n=n' -> fprintf fmt "conv_unsigned(%a,%d)" pp_expr e n
-  | Boolean, Unsigned n ->  fprintf fmt "conv_unsigned(%a,%d)" pp_expr e n
-  | Unsigned n', Unsigned n when n<>n' ->  fprintf fmt "resize(%a,%d)" pp_expr e n
-  | Integer _, Signed n -> fprintf fmt "conv_signed(%a,%d)" pp_expr e n
-  | Signed n, Signed n' when n=n' -> fprintf fmt "conv_signed(%a,%d)" pp_expr e n
-  | Boolean, Signed n ->  fprintf fmt "conv_signed(%a,%d)" pp_expr e n
-  | Signed n', Signed n when n<>n' -> fprintf fmt "resize(%a,%d)" pp_expr e n
+  | t, t' when t=t' -> pp_expr fmt e
+  | (Integer _ | Unsigned _ | Signed _ | Boolean), Unsigned n ->
+     fprintf fmt "conv_unsigned(%a,%d)" pp_expr e n (* Truncation to [n] bits (see rfsm.vhd) *)
+  | (Integer _ | Unsigned _ | Signed _ | Boolean), Signed n ->
+     fprintf fmt "conv_signed(%a,%d)" pp_expr e n (* Truncation to [n] bits (see rfsm.vhd) *)
   | Integer _, Boolean -> fprintf fmt "to_bool(%a)" pp_expr e
   | Unsigned _, Boolean -> fprintf fmt "to_bool(%a)" pp_expr e
   | Unsigned _, Integer _ -> fprintf fmt "to_integer(%a)" pp_expr e
@@ -153,7 +169,6 @@ and pp_cast fmt (e,te) =
   | Char, Integer _ -> fprintf fmt "to_integer(%a)" pp_expr e
   | Char, Unsigned n -> fprintf fmt "conv_unsigned(%a,%d)" pp_expr e n
   | Integer _, Std_logic ->  fprintf fmt "to_stdlogic(%a)" pp_expr e
-  | t, t' when t=t' -> pp_expr fmt e
   | _, _ -> raise (Illegal_cast e)
 
 let rec pp_lval_desc fmt (l,ty) =
@@ -161,15 +176,34 @@ let rec pp_lval_desc fmt (l,ty) =
   match l, vhdl_type_of ty with 
   | Syntax.LvalVar v, _ -> fprintf fmt "%a" pp_ident v
   | Syntax.LvalIndex (a,i), Unsigned _ ->
-     fprintf fmt "%a(%a downto %a)" pp_ident a pp_expr i pp_expr i
+     fprintf fmt "%a(%a downto %a)" pp_ident a pp_int_expr i pp_int_expr i
      (* This a hack to handle assignations of the form [v(i) := e] where [v] has type [Unsigned n]
         and [e] has type [Unsigned 1]. Translating this as [v(i) := e] does not work because [e]
          should have type [std_logic] in this case... *)
   | Syntax.LvalIndex (a,i), _ ->
-     fprintf fmt "%a(%a)" pp_ident a pp_expr i
+     fprintf fmt "%a(%a)" pp_ident a pp_int_expr i
   | Syntax.LvalRange (a,hi,lo), _ -> fprintf fmt "%a(%a)" pp_ident a pp_range (hi,lo)
   | Syntax.LvalRField (r,f), _ -> fprintf fmt "%a.%s" pp_ident r f
 and pp_lval fmt l = pp_lval_desc fmt (l.Rfsm.Annot.desc,l.Rfsm.Annot.typ)
+
+let pp_assign_rhs fmt (ty_base,l,e) =
+  (* Printing expression [e] when assigned to [l], [ty_base] being the type of the variable designated by [l] *)
+  let open Rfsm.Vhdl_types in
+  let pp_slice_rhs fmt (hi,lo) = (* Assignment to a bit range of a [uint<n>] or a [sint<n>] *)
+    let pp_rhs fmt e = 
+      if is_constant_range (hi,lo) then pp_expr fmt e
+      else fprintf fmt "resize(%a,%a-%a+1)" pp_expr e pp_int_expr hi pp_int_expr lo in
+    match vhdl_type_of ty_base with
+    | Signed _ -> fprintf fmt "signed(%a)" pp_rhs e (* A slice of a [signed] value is [signed] *)
+    | _ -> pp_rhs fmt e in
+  let ty_l = match l.Rfsm.Annot.desc with
+    | Syntax.LvalVar _ -> ty_base (* The type of simple lvals is not always set (ex: lvals built for state outputs) *)
+    | _ -> l.Rfsm.Annot.typ in
+  match l.Rfsm.Annot.desc, vhdl_type_of ty_base, vhdl_type_of ty_l, vhdl_type_of e.Rfsm.Annot.typ with
+  | Syntax.LvalIndex (_,i), (Unsigned _ | Signed _), _, _ -> pp_slice_rhs fmt (i,i)
+  | Syntax.LvalRange (_,hi,lo), (Unsigned _ | Signed _), _, _ -> pp_slice_rhs fmt (hi,lo)
+  | _, _, Integer _, (Unsigned _ | Signed _) -> fprintf fmt "to_integer(%a)" pp_expr e (* Implicit conversion to [int] *)
+  | _, _, _, _ -> pp_expr fmt e
 
 let rec pp_value fmt (v,ty) =
   let open Rfsm.Vhdl_types in

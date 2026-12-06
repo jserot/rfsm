@@ -95,14 +95,17 @@ struct
          fprintf fmt "notify_ev(%a,%d %s)" Ident.pp id cfg.vhdl_ev_duration cfg.vhdl_time_unit
       | Syntax.Assign (lval, expr) ->
          let id = G.Syntax.lval_base_name lval in
-         let pp_expr = G.pp_expr in
          let pp_lval = G.pp_lval in
+         let ty_base =
+           try List.assoc id (m.c_vars @ m.c_outps @ m.c_inouts)
+           with Not_found -> Misc.fatal_error "Vhdl.pp_action" in
+         let pp_rhs fmt expr = G.pp_assign_rhs fmt (ty_base.Annot.typ, lval, expr) in
          if G.Syntax.is_simple_lval lval then
-           fprintf fmt "%a %s %a" Ident.pp id (asn id) pp_expr expr
+           fprintf fmt "%a %s %a" Ident.pp id (asn id) pp_rhs expr
          else (* Non-scalar LVAL *)
            begin
              if List.mem_assoc id m.c_vars
-             then fprintf fmt "%a %s %a" pp_lval lval (asn id) pp_expr expr
+             then fprintf fmt "%a %s %a" pp_lval lval (asn id) pp_rhs expr
              else raise (Invalid_output_assign (Ident.to_string id, a.Annot.loc))
            end in
     fprintf fmt "%s%a;\n" tab pp a
@@ -291,7 +294,7 @@ struct
   let dump_libraries ocf =
     fprintf ocf "library ieee;\n";
     fprintf ocf "use ieee.std_logic_1164.all;	   \n";
-    if Vhdl_types.cfg.vhdl_use_numeric_std then fprintf ocf "use ieee.numeric_std.all;\n";
+    fprintf ocf "use ieee.numeric_std.all;\n";
     fprintf ocf "\n"
   
   let dump_toplevel_intf prefix kind ocf s =
@@ -422,7 +425,7 @@ struct
     let oc,ocf = Ext.File.open_file fname in
     fprintf ocf "library ieee;\n";
     fprintf ocf "use ieee.std_logic_1164.all;\n";
-    if Vhdl_types.cfg.vhdl_use_numeric_std then fprintf ocf "use ieee.numeric_std.all;\n";
+    fprintf ocf "use ieee.numeric_std.all;\n";
     fprintf ocf "use work.%s.all;\n" cfg.vhdl_support_package;
     if need_globals then fprintf ocf "use work.%s.all;\n" cfg.vhdl_globals_name;
     fprintf ocf "\n";
@@ -485,7 +488,7 @@ struct
     let oc,ocf = Ext.File.open_file fname in
     fprintf ocf "library ieee;\n";
     fprintf ocf "use ieee.std_logic_1164.all;\n";
-    if Vhdl_types.cfg.vhdl_use_numeric_std then fprintf ocf "use ieee.numeric_std.all;\n";
+    fprintf ocf "use ieee.numeric_std.all;\n";
     fprintf ocf "use work.%s.all;\n\n" cfg.vhdl_support_package;
     dump_globals_intf ocf prefix s; 
     fprintf ocf "\n";
