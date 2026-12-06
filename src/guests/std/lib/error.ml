@@ -36,7 +36,13 @@ let message e =
      if loc = Location.no_location then 2, asprintf "Uninitialized value: %s\n" what
      else 2, asprintf "%aUninitialized value: %s\n" pp_loc loc what
   | Eval.Out_of_bound (loc,i,lo,hi) -> 
-      2, asprintf "%aOut of bound array access (%d not in [%d,%d])\n" pp_loc loc i lo hi
+      2, asprintf "%aIndex out of bounds (%d not in [%d,%d])\n" pp_loc loc i lo hi
+  | Eval.Out_of_range (loc,v,lo,hi) -> 
+      2, asprintf "%aValue out of range (%d not in [%d,%d])\n" pp_loc loc v lo hi
+  | Eval.Division_by_zero loc -> 
+      2, asprintf "%aDivision by zero\n" pp_loc loc
+  | Eval.Invalid_bit_range (loc,hi,lo,n) -> 
+      2, asprintf "%aInvalid bit range [%d:%d] (should verify 0 <= lo <= hi <= %d)\n" pp_loc loc hi lo (n-1)
   | Eval.Illegal_application e -> 
       2, asprintf "%aIllegal application\n" pp_loc e.Rfsm.Annot.loc
   | Ctask.Unsupported_type t ->

@@ -109,7 +109,7 @@ struct
        let x = Syntax.Guest.lval_base_name lval in
        let pfx p lval = if p = "" then lval else Syntax.Guest.lval_prefix p lval in 
        let upd ?(prefix="") env =
-         let v = Eval.eval_expr genv expr in
+         let v = Eval.conv_value lval (Eval.eval_expr genv expr) in
          Trace.add (mk_event t (Event.Upd (pfx prefix lval, v))) trace; (* Using prefixes in traces allow VCD scoping *)
          Eval.upd_env lval v env in
        if Env.mem x vars then (* ActUpdL *)
@@ -293,14 +293,16 @@ struct
     Trace.events trace
   
     let extract_stimuli p = 
-      let eval (t,expr) = 
-        try t, Eval.eval_expr Env.empty expr 
-        with _ -> raise (Illegal_stimulus_value expr.Annot.loc) in
+      let eval id (t,expr) = 
+        let v = 
+          try Eval.eval_expr Env.empty expr 
+          with _ -> raise (Illegal_stimulus_value expr.Annot.loc) in
+        t, Eval.conv_value (Syntax.Guest.mk_simple_lval id) v in (* Stimuli are converted to the type of the input *)
       let expand id st =
         match st.Annot.desc with
         | Syntax.Periodic (p,t1,t2) -> EvSeq.mk_periodic id p t1 t2
         | Syntax.Sporadic ts -> EvSeq.mk_sporadic id ts
-        | Syntax.Value_change vcs -> EvSeq.mk_changes id (List.map eval vcs) in
+        | Syntax.Value_change vcs -> EvSeq.mk_changes id (List.map (eval id) vcs) in
       let sts =
         List.fold_left
           (fun acc io ->

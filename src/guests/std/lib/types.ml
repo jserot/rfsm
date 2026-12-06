@@ -198,13 +198,6 @@ let type_instance ts =
   let svars = List.map (fun var -> (var, new_size_var())) ts.ts_sparams in
   copy tvars svars ts.ts_body
 
-let size_of_type t =
-  match real_type t with
-  | TyConstr (_, _, SzVal1 (SzConst s)) -> [s]
-  | TyConstr (_, _, SzSigned (SzConst s)) -> [s] (* TO FIX: signedness is not yet taken into account by the interpreter *)
-  | TyConstr (_, _, SzVal2 ((SzConst s1,SzConst s2))) -> [s1;s2]
-  | _ -> []
-
 (* Type unification - the classical algorithm *)
 
 exception Type_circularity of Location.t * typ * typ

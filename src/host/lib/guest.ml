@@ -314,6 +314,11 @@ module type EVAL = sig
   val mk_env: unit -> env
   (** [mk_env ()] should return a new, empty dynamic environment *)
     
+  val conv_value: Syntax.lval -> Value.t -> Value.t
+  (** [conv_value l v] should return the value actually stored when value [v] is assigned to [l] (taking into
+      account the possible conversions implied by the type of [l]). A guest which does not perform such
+      conversions can simply return [v]. *)
+
   val upd_env: Syntax.lval -> Value.t -> env -> env
   (** [upd_env l v env] should return the environment obtained by adding the binding [(l,v)] to [env].
       If [l] is already bound in [env], the associated value is updated. *)

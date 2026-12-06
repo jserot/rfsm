@@ -10,6 +10,12 @@
 * Bit level operations (shifts, bitwise logical operations, bit extraction) are refused at typing on `int` and
   `int<lo:hi>` values. `m[hi:lo]` has type `uint<hi-lo+1>` when the bounds are constant (they are then checked at
   compile time) and `uint<n>` otherwise, if `m` has type `uint<n>` or `sint<n>`
+* Interpreter : the result of each operation on `uint<n>` (resp. `sint<n>`) values is brought back to `n` bits
+  (resp. in two's complement) ; `>>` is logical on `uint<n>` and arithmetic on `sint<n>` ; `::` truncates to the
+  `n` lower bits ; the values assigned to `int<lo:hi>` variables and outputs, or converted to this type, are
+  checked ; input stimuli are converted to the type of the input ; a division by zero gives a located error
+  message ; VCD traces give the true value of integers, on the width of their type ; unary minus could not be
+  applied to a variable
 
 # 2.3.2 (Dec 5, 2026)
 

@@ -56,7 +56,7 @@ let type_farithm1 () =
 exception Unknown_value
         
 let encode_int n =
-    Value.Val_int (n,[])
+    Value.Val_int (n,Value.Unsized) (* The kind of the result is set by the caller (see [Eval.eval_expr]) *)
 let decode_int = function
   | Value.Val_int (n,_) -> n
   | Val_unknown -> raise Unknown_value
@@ -94,7 +94,7 @@ let prim1 encode op decode =
 
 let tprim2 n op =
   let decode v = match v with
-  | Value.Val_int (n,_) -> Value.Val_int (n,[])
+  | Value.Val_int (n,_) -> Value.Val_int (n,Value.Unsized)
       (* Erase size. This is crucial for making generic comparison operators ("=","<",...) work ! *)
   | _ -> v in
   function
@@ -112,6 +112,20 @@ type desc = Types.typ_scheme * prim  (** type, value *)
 
 type env = (string * desc) list
 
+(* Shifts. Values of type [uint<n>] are always positive and values of type [sint<n>] sign-extended,
+   so that [asr] gives a logical shift for the former and an arithmetic one for the latter.
+   The result is then brought back to [n] bits by the caller (see [Eval.eval_expr]).
+   Negative shift amounts give the shifted value unchanged *)
+let shift_right x n = 
+  if n < 0 then x
+  else if n >= Sys.int_size then (if x < 0 then -1 else 0)
+  else x asr n
+
+let shift_left x n = 
+  if n < 0 then x
+  else if n >= Sys.int_size then 0
+  else x lsl n
+
 let env = [
     "+", (type_arithm2 (), prim2 encode_int  ( + ) decode_int);
     "-", (type_arithm2 (), prim2 encode_int  ( - ) decode_int);
@@ -119,8 +133,8 @@ let env = [
     "/", (type_arithm2 (), prim2 encode_int  ( / ) decode_int);
     "~-", (type_arithm1 (), prim1 encode_int  ( ~- ) decode_int);
     "%", (type_arithm2 (), prim2 encode_int  ( mod ) decode_int);
-    ">>", (type_arithm2 (), prim2 encode_int  ( lsr ) decode_int);
-    "<<", (type_arithm2 (), prim2 encode_int  ( lsl ) decode_int);
+    ">>", (type_arithm2 (), prim2 encode_int  shift_right decode_int);
+    "<<", (type_arithm2 (), prim2 encode_int  shift_left decode_int);
     "&", (type_arithm2 (), prim2 encode_int  ( land ) decode_int);
     "|", (type_arithm2 (), prim2 encode_int  ( lor ) decode_int);
     "^", (type_arithm2 (), prim2 encode_int  ( lxor ) decode_int);

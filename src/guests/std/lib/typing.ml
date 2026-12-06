@@ -51,7 +51,7 @@ let eval_param e = (** Static evaluation of type size parameters *)
   (* Note: this cannot go into [Static], as expected, because this will create a dependency loop btw modules :( *)
   (* TODO: extend this to allow, for instances, arithmetic expressions (such as [n+1] where [n] is a parameter) *)
   match e.Annot.desc with
-  | Syntax.EInt v -> Value.Val_int (v,[])
+  | Syntax.EInt v -> Value.Val_int (v,Value.Unsized)
   | Syntax.EBool v -> Value.Val_bool v
   | Syntax.EFloat v -> Value.Val_float v
   | Syntax.EChar v -> Value.Val_char v
