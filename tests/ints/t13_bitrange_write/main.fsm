@@ -1,0 +1,15 @@
+-- int<n> : writing a bit range beyond the size (u[9:4]:=1 on 8 bits)
+fsm model C(in h: event, out o: int<8>)
+{
+  states: S;
+  vars: u: int<8>;
+  trans:
+  | S -> S on h with u[9:4]:=1, o:=u;
+  itrans:
+  | -> S with u:=0;
+}
+
+input H: event = periodic (10,10,110)
+output O: int<8>
+
+fsm c = C(H,O)

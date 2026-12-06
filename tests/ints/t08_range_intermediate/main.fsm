@@ -1,0 +1,15 @@
+-- int<lo:hi> : intermediate result out of the range ((i+1)-1 with i=9)
+fsm model C(in h: event, out o: int<0:9>)
+{
+  states: S;
+  vars: i: int<0:9>;
+  trans:
+  | S -> S on h with o:=(i+1)-1;
+  itrans:
+  | -> S with i:=9;
+}
+
+input H: event = periodic (10,10,110)
+output O: int<0:9>
+
+fsm c = C(H,O)

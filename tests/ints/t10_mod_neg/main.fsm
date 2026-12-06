@@ -1,0 +1,15 @@
+-- int : modulo with a negative dividend ((0-7)%3)
+fsm model C(in h: event, out o: int)
+{
+  states: S;
+  vars: k: int;
+  trans:
+  | S -> S on h with o:=(0-7)%k;
+  itrans:
+  | -> S with k:=3;
+}
+
+input H: event = periodic (10,10,110)
+output O: int
+
+fsm c = C(H,O)

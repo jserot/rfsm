@@ -1,0 +1,1 @@
+256 65536 16777216 then 4294967296 (63-bit OCaml), 0 (32-bit C/SystemC) or an error (VHDL integer)

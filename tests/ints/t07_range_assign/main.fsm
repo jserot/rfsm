@@ -1,0 +1,15 @@
+-- int<lo:hi> : assignment out of the range (i:int<0:9> incremented 11 times)
+fsm model C(in h: event, out o: int<0:9>)
+{
+  states: S;
+  vars: i: int<0:9>;
+  trans:
+  | S -> S on h with i:=i+1, o:=i;
+  itrans:
+  | -> S with i:=0;
+}
+
+input H: event = periodic (10,10,110)
+output O: int<0:9>
+
+fsm c = C(H,O)

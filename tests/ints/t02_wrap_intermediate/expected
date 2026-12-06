@@ -1,0 +1,1 @@
+o=1 if a+b is computed without wrap-around (300>255), o=0 if it wraps (44)
