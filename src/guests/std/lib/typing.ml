@@ -84,18 +84,37 @@ let add_env exc env (k,v)  =
   if not (Env.mem k env) then Env.add k v env  
   else raise exc
 
+let warned = Hashtbl.create 8 (* Locations for which a warning has already been issued *)
+
+let warning ~loc msg = 
+  (* Prints a warning, prefixed with the file name and line number corresponding to location [loc], if available.
+     A warning is printed only once for a given location (the same type expression may be typed several times) *)
+  let Rfsm.Location.Loc (f,c1,_) = loc in
+  if Hashtbl.mem warned (f,c1,msg) then () else begin
+  Hashtbl.add warned (f,c1,msg) ();
+  let line = 
+    try
+      let ic = open_in f in
+      let n = ref 1 in
+      (try for _ = 1 to c1 do if input_char ic = '\n' then incr n done with End_of_file -> ());
+      close_in ic;
+      Some !n
+    with _ -> None in
+  match line with
+  | Some n -> Rfsm.Misc.warning (Printf.sprintf "File \"%s\", line %d: %s" f n msg)
+  | None -> Rfsm.Misc.warning msg
+  end
+
 let rec type_of_type_expr env te =
   let ty =
     match te.Annot.desc with
     | Syntax.TeConstr (c,[],[]) when c.Rfsm.Ident.id = "int" ->
-       (* Each occurrence of [int] gets its own size variable. The type bound to "int" in the environment cannot be
-          returned here : its size variable would be shared by all the occurrences, so that the size given to one
-          of them (by unification) would be given to all the others *)
        Types.type_unsized_int ()
     | Syntax.TeConstr (c,[],[]) ->
        snd @@ lookup_tycon ~loc:te.Annot.loc c env
     | Syntax.TeConstr (c,args,sz) ->
-       Types.TyConstr (c.Rfsm.Ident.id, List.map (type_of_type_expr env) args, size_of_size_expr env ~loc:te.Annot.loc c sz) in
+       let name = match c.Rfsm.Ident.id with "uint" | "sint" -> "int" | n -> n in (* All integers are [int]s *)
+       Types.TyConstr (name, List.map (type_of_type_expr env) args, size_of_size_expr env ~loc:te.Annot.loc c sz) in
   te.Annot.typ <- ty;
   ty
 
@@ -106,19 +125,26 @@ and size_of_size_expr env ~loc c se =
      if Env.mem i env.te_params
      then Types.SzConst (Env.find i env.te_params)   (* When typing FSM instances, resolve type parameters *)
      else Types.SzParam i in                         (* When typing FSM models *)
-  let check_int_size sz = (* A size must be at least 1 and the lower bound of a range at most its upper bound *)
+  let check_int_size name sz = (* A size must be at least 1 and the lower bound of a range at most its upper bound *)
     begin match sz with
-    | Types.SzVal1 (Types.SzConst n) when n < 1 ->
-       raise (Illegal_size (loc, Printf.sprintf "int<%d> : the size must be at least 1" n))
+    | Types.SzVal1 (Types.SzConst n) 
+    | Types.SzSigned (Types.SzConst n) when n < 1 ->
+       raise (Illegal_size (loc, Printf.sprintf "%s<%d> : the size must be at least 1" name n))
     | Types.SzVal2 (Types.SzConst lo, Types.SzConst hi) when lo > hi ->
        raise (Illegal_size (loc, Printf.sprintf "int<%d:%d> : the lower bound must not exceed the upper bound" lo hi))
     | _ -> ()
     end;
     sz in
   match c.Rfsm.Ident.id, se with
-  | "int", [s] -> check_int_size (Types.SzVal1 (size_val_of s))
-  | "int", [s1;s2] -> check_int_size (Types.SzVal2 (size_val_of s1, size_val_of s2))
-  | "int", [] -> Types.new_size_var ()  (* Special case *)
+  | "uint", [s] -> check_int_size "uint" (Types.SzVal1 (size_val_of s))
+  | "sint", [s] -> check_int_size "sint" (Types.SzSigned (size_val_of s))
+  | "int", [s] ->
+     let sz = check_int_size "int" (Types.SzVal1 (size_val_of s)) in
+     let n = Rfsm.Ext.Format.to_string Syntax.pp_type_size s in
+     warning ~loc (Printf.sprintf "the type int<%s> is deprecated, use uint<%s> instead" n n);
+     sz
+  | "int", [s1;s2] -> check_int_size "int" (Types.SzVal2 (size_val_of s1, size_val_of s2))
+  | "int", [] -> Types.SzNone
   | "array", [] -> Types.new_size_var ()  (* Special case *)
   | _, [] -> Types.SzNone
   | _, [s] -> Types.SzVal1 (size_val_of s)
@@ -129,14 +155,20 @@ let rec type_expression env e =
   let loc = e.Annot.loc in
   let ty = match e.Annot.desc with
     | Syntax.EVar v -> lookup_var ~loc:e.Annot.loc v env
-    | Syntax.EInt _ -> Types.type_unsized_int ()
+    | Syntax.EInt _ -> Types.type_any_int ()
     | Syntax.EBool _ -> Types.type_bool ()
     | Syntax.EFloat _ -> Types.type_float ()
     | Syntax.EChar _ -> Types.type_char ()
     | Syntax.EBinop (op,e1,e2) ->
        let ty_fn = lookup_var ~loc:e.Annot.loc op env in
        let ty_args = List.map (type_expression env) [e1;e2] in
-       type_application ~loc:e.Annot.loc env ty_fn ty_args
+       begin match ty_args with
+       | [t1; t2] when is_comparison op && is_int_conversion t1 t2 ->
+          (* Comparison between an [int] and an integer of another kind : the latter is implicitly converted *)
+          Types.type_bool ()
+       | _ -> 
+          type_application ~loc:e.Annot.loc env ty_fn ty_args
+       end
     | Syntax.ECon0 c -> lookup_ctor ~loc:e.Annot.loc c env
     | Syntax.EIndexed (a,i) ->
        let r = type_indexed_expr ~loc:e.Annot.loc env a i (* shared with type_lval *) in
@@ -188,6 +220,17 @@ let rec type_expression env e =
   e.Annot.typ <- ty;
   ty
 
+and is_comparison op = List.mem op.Rfsm.Ident.id ["="; "!="; "<"; ">"; "<="; ">="]
+
+and is_int_conversion t1 t2 = 
+  (* [true] iff one of [t1] and [t2] is [int] and the other one an integer of another kind ([uint<n>], [sint<n>] or
+     [int<lo:hi>]). The latter can then be implicitly converted to [int] *)
+  match Types.real_type t1, Types.real_type t2 with
+  | TyConstr ("int",[],sz1), TyConstr ("int",[],sz2) ->
+     Types.is_unsized_int_size sz1 && Types.is_sized_int_size sz2
+     || Types.is_sized_int_size sz1 && Types.is_unsized_int_size sz2
+  | _, _ -> false
+
 and type_application ~loc env ty_fn ty_args =
   let open Types in
   let ty_arg = match ty_args with [t] -> t | ts -> TyProduct ts in
@@ -197,7 +240,7 @@ and type_application ~loc env ty_fn ty_args =
 
 and type_indexed_expr ~loc env a i = 
   let ty_i = type_expression env i in
-  Types.unify ~loc:i.Annot.loc ty_i (Types.type_unsized_int ());
+  Types.unify ~loc:i.Annot.loc ty_i (Types.type_any_int ());
   match lookup_var ~loc a env with
   | TyConstr ("int", _, _) -> Types.type_sized_int (SzVal1 (SzConst 1))
   | TyConstr ("array", [t'], _) -> t'
@@ -206,8 +249,8 @@ and type_indexed_expr ~loc env a i =
 and type_ranged_expr ~loc env a i1 i2 = 
   let ty_i1 = type_expression env i1 in
   let ty_i2 = type_expression env i2 in
-  Types.unify ~loc:i1.Annot.loc ty_i1 (Types.type_unsized_int ());
-  Types.unify ~loc:i2.Annot.loc ty_i2 (Types.type_unsized_int ());
+  Types.unify ~loc:i1.Annot.loc ty_i1 (Types.type_any_int ());
+  Types.unify ~loc:i2.Annot.loc ty_i2 (Types.type_any_int ());
   match lookup_var ~loc a env with
   | TyConstr("int",_,_) ->
      let sz = 
@@ -283,3 +326,10 @@ let type_check ~loc ty ty' =
   with 
     Types.Type_conflict (loc,ty,ty') ->
       raise (Type_conflict(loc,ty,ty'))
+
+let type_check_assign ~loc ty ty' =
+  (* A value of type [ty'] can be assigned to a variable or an output of type [ty] if [ty] and [ty'] can be unified or
+     if [ty] is [int] and [ty'] an integer of another kind, which is then implicitly converted *)
+  match Types.real_type ty, Types.real_type ty' with
+  | TyConstr ("int",[],sz), TyConstr ("int",[],sz') when Types.is_unsized_int_size sz && Types.is_sized_int_size sz' -> ()
+  | _, _ -> type_check ~loc ty ty'

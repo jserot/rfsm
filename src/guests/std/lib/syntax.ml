@@ -65,9 +65,10 @@ and pp_type_expr fmt te =
   Format.fprintf fmt "%a" pp_type_expr_desc te.Annot.desc 
 
 and pp_size c fmt sz =
-  match sz with
-  | [] -> ()
-  | _ -> Format.fprintf fmt "<%a>" (Rfsm.Ext.List.pp_h ~sep:"," pp_type_size) sz
+  match c.Rfsm.Ident.id, sz with
+  | _, [] -> ()
+  | ("int"|"uint"|"sint"), _ -> Format.fprintf fmt "<%a>" (Rfsm.Ext.List.pp_h ~sep:":" pp_type_size) sz
+  | _, _ -> Format.fprintf fmt "<%a>" (Rfsm.Ext.List.pp_h ~sep:"," pp_type_size) sz
 
 and pp_type_size fmt sz = 
   match sz with

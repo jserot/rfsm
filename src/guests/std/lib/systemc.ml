@@ -26,7 +26,9 @@ let pp_type_expr fmt te =
   let open Syntax in
   let open Rfsm.Ident in
   match te.Annot.desc with
-  | TeConstr ({id="int";_},[],[sz]) -> fprintf fmt "sc_uint<%a>" pp_type_size sz
+  | TeConstr ({id="int";_},[],[sz])  (* Deprecated form of [uint<n>] *)
+  | TeConstr ({id="uint";_},[],[sz]) -> fprintf fmt "sc_uint<%a>" pp_type_size sz
+  | TeConstr ({id="sint";_},[],[sz]) -> fprintf fmt "sc_int<%a>" pp_type_size sz
   | TeConstr ({id="int";_},[],_) -> fprintf fmt "int" 
   | TeConstr ({id="bit";_},[],_) -> fprintf fmt "sc_uint<1>" 
   | TeConstr ({id="bool";_},[],_) -> fprintf fmt "bool" 
@@ -43,6 +45,7 @@ let pp_typ fmt t =
   let open Format in 
   match t with
     | TyConstr ("int",[],SzVal1 (SzConst sz)) -> fprintf fmt "sc_uint<%d>" sz
+    | TyConstr ("int",[],SzSigned (SzConst sz)) -> fprintf fmt "sc_int<%d>" sz
     | TyConstr ("int",[], _) -> fprintf fmt "int" 
     | TyConstr ("float",[],_) -> fprintf fmt "%s" (if Rfsm.Systemc.cfg.Rfsm.Systemc.sc_double_float then "double" else "float")
     | TyConstr ("event",[],_) -> fprintf fmt "bool"

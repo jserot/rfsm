@@ -73,7 +73,7 @@ struct
       | HostSyntax.Assign (lval,expr) -> 
          let t = GuestTyping.type_lval env lval in
          let t' = GuestTyping.type_expression env expr in
-         GuestTyping.type_check ~loc t t';
+         GuestTyping.type_check_assign ~loc t t';
          t in
     act.A.typ <- ty
 

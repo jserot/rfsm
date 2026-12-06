@@ -3,6 +3,10 @@
 * Specification of the integer types (user manual, section "Types") : `int` (signed, unsized), `uint<n>`
   (unsigned, modulo 2^n, formerly `int<n>`), `sint<n>` (signed, two's complement, modulo 2^n) and
   `int<lo:hi>` (checked range), conversions and translation to SystemC and VHDL
+* New integer types `uint<n>` and `sint<n>` (syntax and typing). `int<n>` is accepted as a deprecated synonym of
+  `uint<n>` (with a warning). The bounds of `int<lo:hi>` can be negative. `int` (without size) is now a type of
+  its own : a value of another integer type is implicitly converted to `int` when assigned to an `int` variable or
+  output, or compared to an `int` value (an explicit conversion is required elsewhere)
 
 # 2.3.2 (Dec 5, 2026)
 

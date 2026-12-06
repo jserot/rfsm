@@ -21,6 +21,8 @@ let pp_type_expr fmt te =
   let open Rfsm.Ident in
   match te.Annot.desc with
   | TeConstr ({id="int";_},[],_) -> fprintf fmt "int" 
+  | TeConstr ({id="uint";_},[],[sz]) -> fprintf fmt "uint<%a>" Syntax.pp_type_size sz
+  | TeConstr ({id="sint";_},[],[sz]) -> fprintf fmt "sint<%a>" Syntax.pp_type_size sz
   | TeConstr ({id="bool";_},[],_) -> fprintf fmt "bool" 
   | TeConstr ({id="float";_},[],_) -> fprintf fmt "float" 
   | TeConstr ({id="char";_},[],_) -> fprintf fmt "char" 
@@ -95,7 +97,8 @@ let pp_typed_symbol fmt (name,t) =
   match t.Syntax.Annot.typ with
   | Types.TyConstr ("int",[],SzNone)
   | Types.TyConstr ("int",[],SzVar _) -> fprintf fmt "int %a" pp_ident name
-  | Types.TyConstr ("int",[],SzVal1 sz) -> fprintf fmt "int<%a> %a" pp_size_val sz pp_ident name
+  | Types.TyConstr ("int",[],SzVal1 sz) -> fprintf fmt "uint<%a> %a" pp_size_val sz pp_ident name
+  | Types.TyConstr ("int",[],SzSigned sz) -> fprintf fmt "sint<%a> %a" pp_size_val sz pp_ident name
   | Types.TyConstr ("int",[],SzVal2 (lo,hi)) -> fprintf fmt "int<%a:%a> %a" pp_size_val lo pp_size_val hi pp_ident name
   | Types.TyConstr ("array", [t'], SzNone)
   | Types.TyConstr ("array", [t'], SzVar _) -> fprintf fmt "%a %a[]" pp_simple_type t' pp_ident name

@@ -218,6 +218,11 @@ module type TYPING = sig
   val type_check: loc:Location.t -> Types.typ -> Types.typ -> unit
   (** [type_check loc t t'] should be called whenever types [t] and [t'] have to be unified at program location [loc]
       and raise [Type_conflict] if unification fails. *)
+
+  val type_check_assign: loc:Location.t -> Types.typ -> Types.typ -> unit
+  (** [type_check_assign loc t t'] should be called whenever a value of type [t'] is assigned to a variable or
+      an output of type [t] at program location [loc]. It should raise [Type_conflict] if this assignment is not
+      possible. A guest which does not support implicit type conversions can simply define it as [type_check]. *)
     
   (**{3 High-level interface to the type-checking engine} *)
 

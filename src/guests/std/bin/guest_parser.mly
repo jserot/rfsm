@@ -16,7 +16,7 @@
 %token LTE
 %token GTE
 %token COLONCOLON
-%token TYINT
+%token TYINT TYUINT TYSINT
 %token TYARRAY
 
 %nonassoc QMARK               (* Lowest precedence *)
@@ -54,6 +54,10 @@ ctor:
 %public type_expr:
   | TYINT szs=int_annot
     { mk ~loc:$sloc (TeConstr (mk_global_ident "int", [], szs)) }
+  | TYUINT LT w=size_annot GT
+    { mk ~loc:$sloc (TeConstr (mk_global_ident "uint", [], [w])) }
+  | TYSINT LT w=size_annot GT
+    { mk ~loc:$sloc (TeConstr (mk_global_ident "sint", [], [w])) }
   | t=type_expr TYARRAY LBRACKET szs=array_size RBRACKET
     { mk ~loc:$sloc (TeConstr (mk_global_ident "array", [t], szs)) }
   | c = LID
@@ -73,6 +77,7 @@ array_size:
 
 size_annot:
     | c=INT { SzConst c }
+    | MINUS c=INT { SzConst (-c) }
     | i=LID { SzParam (mk_ident i) }
 
 %public expr:

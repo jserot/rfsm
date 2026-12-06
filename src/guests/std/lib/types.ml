@@ -26,10 +26,15 @@ type typ =
   | TyRecord of string * (string * typ) list    (** Name, fields *)
 
 and siz = 
-  | SzNone
+  | SzNone                (** For [int], no size *)
   | SzVar of siz var
-  | SzVal1 of size_value  (** For int size and array dimension *)
-  | SzVal2 of size_value * size_value  (** For int range and 2D array dimensions *)
+  | SzVal1 of size_value  (** For [uint<n>] and array dimension *)
+  | SzSigned of size_value  (** For [sint<n>] *)
+  | SzVal2 of size_value * size_value  (** For [int<lo:hi>] and 2D array dimensions *)
+
+(* Note: the four kinds of integers are all represented by the type constructor ["int"], distinguished by their size
+   annotation : [int] ([SzNone]), [uint<n>] ([SzVal1]), [sint<n>] ([SzSigned]) and [int<lo:hi>] ([SzVal2]).
+   A size variable ([SzVar]) stands for any of them (type of integer constants and of the builtin operators). *)
 
 and size_value = 
   | SzConst of int
@@ -68,9 +73,13 @@ let type_product = function
   | [t] -> t
   | ts -> TyProduct ts
 let type_int sz = TyConstr ("int", [], sz)
-let type_unsized_int () = TyConstr ("int", [], new_size_var ()) (* type [int] is really [int['a]] *)
+let type_unsized_int () = TyConstr ("int", [], SzNone) (* type [int] *)
+let type_any_int () = TyConstr ("int", [], new_size_var ()) (* any integer type (type of integer constants) *)
 let type_sized_int sz = TyConstr ("int", [], sz)
 let type_ranged_int lo hi = TyConstr ("int", [], SzVal2 (lo,hi))
+
+let is_unsized_int_size sz = match sz with SzNone -> true | _ -> false
+let is_sized_int_size sz = match sz with SzVal1 _ | SzSigned _ | SzVal2 _ -> true | _ -> false
 
 let type_unsized_array t = TyConstr ("array", [t], new_size_var ())
 let type_sized_array t sz = TyConstr ("array", [t], SzVal1 sz)
@@ -192,6 +201,7 @@ let type_instance ts =
 let size_of_type t =
   match real_type t with
   | TyConstr (_, _, SzVal1 (SzConst s)) -> [s]
+  | TyConstr (_, _, SzSigned (SzConst s)) -> [s] (* TO FIX: signedness is not yet taken into account by the interpreter *)
   | TyConstr (_, _, SzVal2 ((SzConst s1,SzConst s2))) -> [s1;s2]
   | _ -> []
 
@@ -250,7 +260,8 @@ and unify_size ~loc c (ty1,ty2) sz1 sz2 =
     | sz, SzVar var ->
         occur_check_size ~loc (ty1,ty2) var sz;
         var.value <- Known sz
-    | SzVal1 v1, SzVal1 v2 ->
+    | SzVal1 v1, SzVal1 v2 
+    | SzSigned v1, SzSigned v2 ->
        unify_size_value ~loc c (ty1,ty2) v1 v2
     | SzVal2 (v11,v12), SzVal2 (v21,v22) ->
        unify_size_value ~loc c (ty1,ty2) v11 v21;
@@ -304,6 +315,7 @@ let rec pp_typ ?(abbrev=false) fmt t =
   | TyProduct [] -> fprintf fmt "<no_type>" 
   | TyProduct [t] -> if !print_full_types then fprintf fmt "(%a)" (pp_typ ~abbrev) t else (pp_typ ~abbrev) fmt t
   | TyProduct ts -> Rfsm.Ext.List.pp_h ~sep:"*" (pp_typ ~abbrev) fmt ts
+  | TyConstr ("int",[],sz) -> pp_int_type fmt sz
   | TyConstr (c,[],sz) -> fprintf fmt "%s%a" c (pp_size c) sz
   | TyConstr (c,[t'],sz) -> fprintf fmt "%a %s%a" (pp_typ ~abbrev) t' c (pp_size c) sz
   | TyConstr (c,ts,sz) -> fprintf fmt " (%a) %s%a" (Rfsm.Ext.List.pp_h ~sep:"," (pp_typ ~abbrev)) ts c (pp_size c) sz
@@ -311,6 +323,12 @@ let rec pp_typ ?(abbrev=false) fmt t =
      if abbrev
      then fprintf fmt "%s" nm
      else fprintf fmt "{%a}" (Rfsm.Ext.List.pp_h ~sep:"," (pp_rfield ~abbrev)) fs
+
+and pp_int_type fmt sz =
+  match real_size sz with
+  | SzVal1 _ -> Format.fprintf fmt "uint%a" (pp_size "int") sz
+  | SzSigned v -> Format.fprintf fmt "sint%a" (pp_size "int") (SzVal1 v)
+  | _ -> Format.fprintf fmt "int%a" (pp_size "int") sz
 
 and pp_rfield ~abbrev fmt (n,ty) = Format.fprintf fmt "%s: %a" n (pp_typ ~abbrev) ty
 
@@ -331,7 +349,8 @@ and pp_size c fmt sz =
   | "int" , SzVal2 (v1,v2), _ -> Format.fprintf fmt "<%a:%a>" pp_siz_val v1 pp_siz_val v2
   | _, SzVar v, false -> ()
   | _, SzVar v, true -> Format.fprintf fmt "<%a>" pp_siz_var v
-  | _ , SzVal1 v, _ -> Format.fprintf fmt "<%a>" pp_siz_val v
+  | _ , SzVal1 v, _ 
+  | _ , SzSigned v, _ -> Format.fprintf fmt "<%a>" pp_siz_val v
   | _ , SzVal2 (v1,v2), _ -> Format.fprintf fmt "<%a,%a>" pp_siz_val v1 pp_siz_val v2
 
 let pp_typ_scheme fmt t =

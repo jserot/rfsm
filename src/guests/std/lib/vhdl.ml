@@ -30,6 +30,9 @@ let rec vhdl_type_of t =
     | Types.TyConstr ("int",[],SzVal1 (SzConst sz)) ->
        if cfg.vhdl_use_numeric_std then Unsigned sz
        else Integer (Some (0, 1 lsl sz - 1))
+    | Types.TyConstr ("int",[],SzSigned (SzConst sz)) ->
+       if cfg.vhdl_use_numeric_std then Signed sz
+       else Integer (Some (-(1 lsl (sz-1)), 1 lsl (sz-1) - 1))
     | Types.TyConstr ("int",[],SzVal2 (SzConst lo, SzConst hi)) ->
        (* if cfg.vhdl_use_numeric_std then
         *   if lo < 0 then Signed (Rfsm.Bits.bit_size (max (-lo) hi)) else Unsigned (Rfsm.Bits.bit_size hi)
