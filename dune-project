@@ -13,6 +13,7 @@
   (name rfsm)
   (synopsis "A toolset for describing and simulating StateChart-like state diagrams")
   (depends
+    (cppo :build)
     (menhir (>= 2.0))
     (ocamlgraph (>= 2.0))
     (ocaml (>= 5.0))))

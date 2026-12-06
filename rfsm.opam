@@ -9,6 +9,7 @@ homepage: "http://github.com/jserot/rfsm"
 bug-reports: "jocelyn.serot@uca.fr"
 depends: [
   "dune" {>= "3.11"}
+  "cppo" {build}
   "menhir" {>= "2.0"}
   "ocamlgraph" {>= "2.0"}
   "ppx_deriving" {>= "5.0"}
